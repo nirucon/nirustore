@@ -108,6 +108,22 @@ fn args(v: &[String]) -> Vec<&str> {
 /// `apt list --upgradable`:
 /// `name/pocket new arch [upgradable from: old]`.
 pub fn parse_apt_upgradable(text: &str) -> Vec<Item> {
+    // The native architecture is the most common one listed ("all" aside);
+    // a foreign one (i386 next to amd64 for Wine and Steam) is named
+    // `name:arch`, as apt itself does, so the same package is not listed
+    // twice and the plan updates the right one.
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    for line in text.lines() {
+        if let Some((head, _)) = line.split_once("[upgradable from: ") {
+            if let Some(a) = head.split_whitespace().nth(2).filter(|a| *a != "all") {
+                match counts.iter_mut().find(|c| c.0 == a) {
+                    Some(c) => c.1 += 1,
+                    None => counts.push((a, 1)),
+                }
+            }
+        }
+    }
+    let native = counts.iter().max_by_key(|c| c.1).map(|c| c.0).unwrap_or("");
     let mut out = Vec::new();
     for line in text.lines() {
         let Some(rest) = line.split_once("[upgradable from: ") else {
@@ -119,7 +135,13 @@ pub fn parse_apt_upgradable(text: &str) -> Vec<Item> {
             continue;
         };
         let (name, pocket) = np.split_once('/').unwrap_or((np, ""));
-        let mut it = Item::new(Source::System, name);
+        let arch = w.next().unwrap_or("");
+        let name = if arch.is_empty() || arch == "all" || arch == native {
+            name.to_string()
+        } else {
+            format!("{name}:{arch}")
+        };
+        let mut it = Item::new(Source::System, &name);
         it.installed = Some(old);
         it.candidate = Some(new.to_string());
         it.origin = pocket.split(',').next().unwrap_or("").to_string();
@@ -1033,5 +1055,14 @@ mod tests {
             ["video", "player", "rm", "rf"]
         );
         assert!(search_words("a").is_empty());
+    }
+
+    #[test]
+    fn foreign_architectures_are_named_apart() {
+        let items = parse_apt_upgradable(
+            "Listing...\nlibzstd1/stable-security 1.5.7+dfsg-1+deb13u1 amd64 [upgradable from: 1.5.7+dfsg-1]\nlibzstd1/stable-security 1.5.7+dfsg-1+deb13u1 i386 [upgradable from: 1.5.7+dfsg-1]\nzstd/stable-security 1.5.7+dfsg-1+deb13u1 amd64 [upgradable from: 1.5.7+dfsg-1]\n",
+        );
+        let names: Vec<&str> = items.iter().map(|i| i.name.as_str()).collect();
+        assert_eq!(names, ["libzstd1", "libzstd1:i386", "zstd"]);
     }
 }

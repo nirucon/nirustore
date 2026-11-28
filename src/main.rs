@@ -83,7 +83,27 @@ fn check(json: bool, offline: bool) {
     });
 }
 
+/// NIRUX installs `nirux` and the extras in ~/.local/bin. A session started
+/// from a display manager, a launcher or ssh may not have it in PATH: add it
+/// (before any thread starts) so the checks and the runs find them.
+fn add_local_bin_to_path() {
+    let Some(home) = std::env::var_os("HOME") else {
+        return;
+    };
+    let bin = std::path::Path::new(&home).join(".local/bin");
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    if !bin.is_dir() || std::env::split_paths(&path).any(|p| p == bin) {
+        return;
+    }
+    let mut parts = vec![bin];
+    parts.extend(std::env::split_paths(&path));
+    if let Ok(joined) = std::env::join_paths(parts) {
+        std::env::set_var("PATH", joined);
+    }
+}
+
 fn main() {
+    add_local_bin_to_path();
     let started = std::time::Instant::now();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut view = app::View::Updates;
