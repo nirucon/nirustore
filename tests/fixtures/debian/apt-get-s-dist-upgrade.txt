@@ -1,0 +1,24 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Calculating upgrade...
+The following upgrades have been deferred due to phasing:
+  alsa-ucm-conf libegl-mesa0 libegl1-mesa-dev libgbm1 libgl1-mesa-dev
+  libgl1-mesa-dri libglx-mesa0 mesa-libgallium mesa-va-drivers
+  mesa-vdpau-drivers mesa-vulkan-drivers snapd
+The following packages will be upgraded:
+  example-tool distro-info libsqlite3-0
+  python3-distro-info
+4 upgraded, 0 newly installed, 0 to remove and 12 not upgraded.
+Inst distro-info [1.7build1] (1.7ubuntu0.1 Ubuntu:24.04/noble-updates [amd64])
+Inst libsqlite3-0 [3.45.1-1ubuntu2.8] (3.45.1-1ubuntu2.9 Ubuntu:24.04/noble-updates [amd64])
+Inst python3-distro-info [1.7build1] (1.7ubuntu0.1 Ubuntu:24.04/noble-updates [all])
+Inst example-tool [0.0.36] (0.0.38 example:1/noble [amd64])
+Conf distro-info (1.7ubuntu0.1 Ubuntu:24.04/noble-updates [amd64])
+Conf libsqlite3-0 (3.45.1-1ubuntu2.9 Ubuntu:24.04/noble-updates [amd64])
+Conf python3-distro-info (1.7ubuntu0.1 Ubuntu:24.04/noble-updates [all])
+Conf example-tool (0.0.38 example:1/noble [amd64])

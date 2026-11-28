@@ -1,0 +1,2 @@
+linux6.12-6.12.2_1 update x86_64 https://repo-default.voidlinux.org/current 150000000 120000000
+mpv-0.39.0_1 update x86_64 https://repo-default.voidlinux.org/current 5000000 2000000

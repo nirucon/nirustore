@@ -1,0 +1,40 @@
+ii 	acpid	1:2.0.34-1ubuntu2	125	Advanced Configuration and Power Interface event daemon
+ii 	adduser	3.137ubuntu1	452	add and remove users and groups
+ii 	adwaita-icon-theme	46.0-1	12051	default icon theme of GNOME
+ii 	alsa-topology-conf	1.2.5.1-2	420	ALSA topology configuration files
+ii 	alsa-ucm-conf	1.2.10-1ubuntu5.15	955	ALSA Use Case Manager configuration files
+ii 	amd64-microcode	3.20251202.1ubuntu0.24.04.1	885	Platform firmware and microcode for AMD CPUs and SoCs
+ii 	apparmor	4.0.1really4.0.1-0ubuntu0.24.04.9	3148	user-space parser utility for AppArmor
+ii 	apport	2.28.3-0ubuntu0.1	656	automatically generate crash reports for debugging
+ii 	apport-core-dump-handler	2.28.3-0ubuntu0.1	38	Kernel core dump handler for Apport
+ii 	apport-symptoms	0.25	60	symptom scripts for apport
+ii 	appstream	1.0.2-1build6	332	Software component metadata management
+ii 	apt	2.8.4ubuntu0.1	4108	commandline package manager
+ii 	apt-transport-https	2.8.4ubuntu0.1	36	transitional package for https support
+ii 	apt-utils	2.8.4ubuntu0.1	1009	package management related utility programs
+ii 	at-spi2-common	2.52.0-1build1	52	Assistive Technology Service Provider Interface (common files)
+ii 	at-spi2-core	2.52.0-1build1	177	Assistive Technology Service Provider Interface (D-Bus core)
+ii 	base-files	13ubuntu10.5	426	Debian base system miscellaneous files
+ii 	base-passwd	3.6.3build1	254	Debian base system master password and group files
+ii 	bash	5.2.21-2ubuntu4	1900	GNU Bourne Again SHell
+ii 	bash-completion	1:2.11-8	1454	programmable completion for the bash shell
+ii 	bc	1.07.1-3ubuntu4	213	GNU bc arbitrary precision calculator language
+ii 	bcache-tools	1.0.8-5build1	106	bcache userspace tools
+ii 	bind9-dnsutils	1:9.18.39-0ubuntu0.24.04.9	513	Clients provided with BIND 9
+ii 	bind9-host	1:9.18.39-0ubuntu0.24.04.9	160	DNS Lookup Utility
+ii 	bind9-libs	1:9.18.39-0ubuntu0.24.04.9	3450	Shared Libraries used by BIND 9
+ii 	binutils	2.42-4ubuntu2.10	161	GNU assembler, linker and binary utilities
+ii 	binutils-common	2.42-4ubuntu2.10	564	Common files for the GNU assembler, linker and binary utilities
+ii 	binutils-x86-64-linux-gnu	2.42-4ubuntu2.10	11549	GNU binary utilities, for x86-64-linux-gnu target
+ii 	bolt	0.9.7-1	457	system daemon to manage thunderbolt 3 devices
+ii 	bpfcc-tools	0.29.1+ds-1ubuntu7	2817	tools for BPF Compiler Collection (BCC)
+ii 	bpftrace	0.20.2-1ubuntu4.3	3427	high-level tracing language for Linux eBPF
+ii 	bridge-utils	1.7.1-1ubuntu2	115	Utilities for configuring the Linux Ethernet bridge
+ii 	bsdextrautils	2.39.3-9ubuntu6.6	288	extra utilities from 4.4BSD-Lite
+ii 	bsdutils	1:2.39.3-9ubuntu6.6	289	basic utilities from 4.4BSD-Lite
+ii 	btrfs-progs	6.6.3-1.1build2	4953	Checksumming Copy on Write Filesystem utilities
+ii 	build-essential	12.10ubuntu1	17	Informational list of build-essential packages
+ii 	busybox-initramfs	1:1.36.1-6ubuntu3.1	350	Standalone shell setup for initramfs
+ii 	busybox-static	1:1.36.1-6ubuntu3.1	2123	Standalone rescue shell with tons of builtin utilities
+ii 	byobu	6.11-0ubuntu1.1	560	text window manager, shell multiplexer, integrated DevOps environment
+ii 	bzip2	1.0.8-5.1ubuntu0.1	109	high-quality block-sorting file compressor - utilities

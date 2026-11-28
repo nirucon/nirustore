@@ -1,0 +1,2 @@
+[*] mpv-0.38.0_1          Video player based on MPlayer/mplayer2
+[-] mpv-mpris-1.1_1       MPRIS plugin for mpv

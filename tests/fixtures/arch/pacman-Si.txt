@@ -1,0 +1,36 @@
+Repository      : core
+Name            : linux
+Version         : 6.12.2.arch1-1
+Description     : The Linux kernel and modules
+Architecture    : x86_64
+URL             : https://github.com/archlinux/linux
+Licenses        : GPL-2.0-only
+Groups          : None
+Provides        : KSMBD-MODULE  VIRTUALBOX-GUEST-MODULES  WIREGUARD-MODULE
+Depends On      : coreutils  initramfs  kmod
+Optional Deps   : wireless-regdb: to set the correct wireless channels of your country [installed]
+                  linux-firmware: firmware images needed for some devices [installed]
+Conflicts With  : None
+Replaces        : virtualbox-guest-modules-arch  wireguard-arch
+Download Size   : 140.00 MiB
+Installed Size  : 135.12 MiB
+Packager        : Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+Build Date      : Fri 22 Nov 2024 08:07:01 PM CET
+Validated By    : MD5 Sum  SHA-256 Sum  Signature
+
+Repository      : extra
+Name            : mesa
+Version         : 1:24.2.8-1
+Description     : Open-source OpenGL drivers
+Architecture    : x86_64
+Download Size   : 9.85 MiB
+Installed Size  : 50.21 MiB
+
+Repository      : extra
+Name            : vim
+Version         : 9.1.0900-1
+Description     : Vi Improved, a highly configurable, improved version of the vi text editor
+Architecture    : x86_64
+Download Size   : 2.03 MiB
+Installed Size  : 4.67 MiB
+

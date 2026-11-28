@@ -1,0 +1,10 @@
+acpid
+bash
+coreutils
+curl
+ffmpeg
+fish
+git
+kitty-terminfo
+mpv
+vim

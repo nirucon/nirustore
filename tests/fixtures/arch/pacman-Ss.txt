@@ -1,0 +1,4 @@
+extra/mpv 1:0.39.0-4 [installed: 1:0.38.0-1]
+    a free, open source, and cross-platform media player
+extra/mpv-mpris 1.1-2
+    MPRIS plugin for mpv

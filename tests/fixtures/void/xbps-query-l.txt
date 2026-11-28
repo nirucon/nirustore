@@ -1,0 +1,3 @@
+ii linux6.12-6.12.1_1                Linux kernel and modules (6.12 series)
+ii mpv-0.38.0_1                      Video player based on MPlayer/mplayer2
+ii vim-9.1.0_1                       Vim editor (vi clone)

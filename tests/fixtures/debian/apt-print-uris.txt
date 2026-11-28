@@ -1,0 +1,4 @@
+'https://repo.example.org/example/ubuntu/pool/noble/main/c/example-tool/example-tool_0.0.38_amd64.deb' example-tool_0.0.38_amd64.deb 4594772 MD5Sum:a99b596c5cf55751ddc3e586ae507ad8
+'http://archive.ubuntu.com/ubuntu/pool/main/d/distro-info/distro-info_1.7ubuntu0.1_amd64.deb' distro-info_1.7ubuntu0.1_amd64.deb 20224 MD5Sum:1e19855aa52500269db8b1d4d8ad1e3a
+'http://archive.ubuntu.com/ubuntu/pool/main/s/sqlite3/libsqlite3-0_3.45.1-1ubuntu2.9_amd64.deb' libsqlite3-0_3.45.1-1ubuntu2.9_amd64.deb 701804 MD5Sum:d1e3df794a081e5fd546f74b819714e1
+'http://archive.ubuntu.com/ubuntu/pool/main/d/distro-info/python3-distro-info_1.7ubuntu0.1_all.deb' python3-distro-info_1.7ubuntu0.1_all.deb 7374 MD5Sum:a2a901b5a3d3f2e9cf292d081360458d

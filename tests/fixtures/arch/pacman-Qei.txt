@@ -1,0 +1,14 @@
+Name            : mpv
+Version         : 1:0.38.0-1
+Description     : a free, open source, and cross-platform media player
+Architecture    : x86_64
+Installed Size  : 6.10 MiB
+Install Reason  : Explicitly installed
+
+Name            : vim
+Version         : 9.1.0866-1
+Description     : Vi Improved, a highly configurable, improved version of the vi text editor
+Architecture    : x86_64
+Installed Size  : 4.62 MiB
+Install Reason  : Explicitly installed
+

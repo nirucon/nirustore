@@ -1,0 +1,20 @@
+libnet-snmp-perl - Script SNMP connections
+tcpdump - command-line network traffic analyzer
+bittwist - libpcap based Ethernet packet generator
+bumpversion - Version-bump your software with a single command
+celluloid - simple GTK+ frontend for mpv
+elpa-mpv - control a mpv via its IPC interface from Emacs
+elpa-subed - Emacs mode for editing subtitles while playing the corresponding video
+gir1.2-playerctl-2.0 - utility to control media players via MPRIS (gir bindings)
+golang-github-darkhz-mpvipc-dev - Go implementation of mpv's IPC interface (library)
+golang-github-gosnmp-gosnmp-dev - SNMP library written in Go
+golang-golang-x-net-dev - Supplementary Go networking libraries
+haruna - Video player built with Qt/QML on top of libmpv
+ipv6toolkit - Security assessment and troubleshooting tool for the IPv6 protocols
+kylin-video - Front-end for MPlayer and MPV
+libdevel-dumpvar-perl - Perl module to dump Perl variables
+libmpv-dev - video player based on MPlayer/mplayer2 (client library dev files)
+libmpv2 - video player based on MPlayer/mplayer2 (client library)
+libnet-frame-layer-icmpv6-perl - module for encoding and decoding of the ICMPv6 layer
+libplayerctl-dev - utility to control media players via MPRIS (development files)
+libplayerctl-doc - utility to control media players via MPRIS (documentation)
