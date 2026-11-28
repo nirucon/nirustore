@@ -166,7 +166,8 @@ impl FakeSys {
         self
     }
     pub fn link(mut self, path: &str, target: &str) -> Self {
-        self.links.insert(PathBuf::from(path), PathBuf::from(target));
+        self.links
+            .insert(PathBuf::from(path), PathBuf::from(target));
         self
     }
     pub fn program(mut self, name: &str) -> Self {
@@ -230,7 +231,12 @@ mod tests {
 
     #[test]
     fn real_run_captures_and_times_out() {
-        let o = run(&["sh", "-c", "echo hi; echo err >&2"], &[], Duration::from_secs(5)).unwrap();
+        let o = run(
+            &["sh", "-c", "echo hi; echo err >&2"],
+            &[],
+            Duration::from_secs(5),
+        )
+        .unwrap();
         assert!(o.ok);
         assert_eq!(o.stdout, "hi\n");
         assert_eq!(o.stderr, "err\n");

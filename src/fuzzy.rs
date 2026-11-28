@@ -120,7 +120,13 @@ mod tests {
         assert!(prefix > sub, "{prefix} {sub}");
         assert!(sub > 0 && summ > 0);
         // Every word must match.
-        assert!(score("music player", "nplay", "", "Terminal music, radio and podcast player").is_some());
+        assert!(score(
+            "music player",
+            "nplay",
+            "",
+            "Terminal music, radio and podcast player"
+        )
+        .is_some());
         assert!(score("music zebra", "nplay", "", "Terminal music player").is_none());
         let mut v = vec![
             it("celluloid", "a frontend for mpv"),

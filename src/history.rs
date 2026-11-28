@@ -117,7 +117,12 @@ pub fn short(at: u64) -> String {
             "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
         ];
         let mon: usize = s[5..7].parse().unwrap_or(1);
-        format!("{} {} {}", s[8..10].trim_start_matches('0'), M[mon.clamp(1, 12) - 1], &s[11..16])
+        format!(
+            "{} {} {}",
+            s[8..10].trim_start_matches('0'),
+            M[mon.clamp(1, 12) - 1],
+            &s[11..16]
+        )
     }
 }
 

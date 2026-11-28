@@ -75,7 +75,10 @@ fn step(label: &str, argv: Vec<String>) -> Step {
 fn system_upgrade(d: Distro) -> Vec<Step> {
     match d {
         Distro::Debian => vec![
-            step("Refresh the package lists", v(&["sudo", "apt-get", "update"])),
+            step(
+                "Refresh the package lists",
+                v(&["sudo", "apt-get", "update"]),
+            ),
             step(
                 "Upgrade the system packages",
                 v(&["sudo", "apt-get", "-y", "full-upgrade"]),
@@ -127,7 +130,11 @@ pub fn plan(a: &Action, ctx: &Ctx) -> Plan {
                 if *power != Power::None {
                     p.notes.push(format!(
                         "The computer {} only when every step succeeded",
-                        if *power == Power::Reboot { "restarts" } else { "shuts down" }
+                        if *power == Power::Reboot {
+                            "restarts"
+                        } else {
+                            "shuts down"
+                        }
                     ));
                 }
             } else {
@@ -149,8 +156,7 @@ pub fn plan(a: &Action, ctx: &Ctx) -> Plan {
                 format!("Update {} items", items.len())
             };
             let nirux_first = items.iter().any(|i| {
-                i.source == Source::Nirux
-                    || i.tags.iter().any(|t| matches!(t, Tag::WithNirux(_)))
+                i.source == Source::Nirux || i.tags.iter().any(|t| matches!(t, Tag::WithNirux(_)))
             });
             if nirux_first {
                 if !ctx.nirux {
@@ -176,10 +182,12 @@ pub fn plan(a: &Action, ctx: &Ctx) -> Plan {
                 }
                 let mut argv = v(&["nirux", "extras", "install"]);
                 argv.extend(extras.iter().cloned());
-                p.steps.push(step("Update the extras (nirux extras install)", argv));
+                p.steps
+                    .push(step("Update the extras (nirux extras install)", argv));
                 p.notes.push("An extra's installer builds it from source and may ask for your password for packages it needs".into());
                 if items.iter().any(|i| i.has(&Tag::NotSelected)) {
-                    p.notes.push("Installing an extra selects it, so later updates include it".into());
+                    p.notes
+                        .push("Installing an extra selects it, so later updates include it".into());
                 }
             }
             let sys: Vec<String> = items
@@ -200,7 +208,10 @@ pub fn plan(a: &Action, ctx: &Ctx) -> Plan {
                             "Upgrade every package (Arch)",
                             v(&["sudo", "pacman", "-Syu", "--noconfirm"]),
                         ));
-                        p.notes.push("Arch does not support partial upgrades: this upgrades every package".into());
+                        p.notes.push(
+                            "Arch does not support partial upgrades: this upgrades every package"
+                                .into(),
+                        );
                     }
                     Distro::Void => {
                         let mut argv = v(&["sudo", "xbps-install", "-Suy"]);
@@ -243,7 +254,8 @@ pub fn plan(a: &Action, ctx: &Ctx) -> Plan {
                     ));
                     p.notes.push("NIRUX downloads the pinned source, checks its SHA-256 and runs its installer; it may ask for your password for packages the extra needs".into());
                     if it.name == "niruamp" {
-                        p.notes.push("NIRUAMP needs NPLAY: NIRUX installs it first".into());
+                        p.notes
+                            .push("NIRUAMP needs NPLAY: NIRUX installs it first".into());
                     }
                 }
                 Source::System => {
@@ -261,7 +273,11 @@ pub fn plan(a: &Action, ctx: &Ctx) -> Plan {
                     p.notes.push("The package manager lists what else it installs and asks before it starts: answer in the window".into());
                 }
                 Source::Flatpak => {
-                    let remote = if it.origin.is_empty() { "flathub" } else { &it.origin };
+                    let remote = if it.origin.is_empty() {
+                        "flathub"
+                    } else {
+                        &it.origin
+                    };
                     p.steps.push(step(
                         &format!("Install {}", it.title),
                         v(&["flatpak", "install", remote, &it.name]),
@@ -339,8 +355,10 @@ pub fn plan(a: &Action, ctx: &Ctx) -> Plan {
         }
     }
     if p.root && p.refused.is_none() {
-        p.notes
-            .push("sudo asks for your password in this window; it is passed to sudo and never stored".into());
+        p.notes.push(
+            "sudo asks for your password in this window; it is passed to sudo and never stored"
+                .into(),
+        );
     }
     p
 }
@@ -348,8 +366,7 @@ pub fn plan(a: &Action, ctx: &Ctx) -> Plan {
 /// Quote one word for sh.
 pub fn quote(s: &str) -> String {
     if !s.is_empty()
-        && s
-            .chars()
+        && s.chars()
             .all(|c| c.is_ascii_alphanumeric() || "-_./=:+,@%".contains(c))
     {
         return s.to_string();
@@ -375,7 +392,10 @@ pub fn script(p: &Plan) -> String {
             i + 1,
             quote(&st.label)
         ));
-        s.push_str(&format!("printf '$ %s\\n' {}\n", quote(&command_line(&st.argv))));
+        s.push_str(&format!(
+            "printf '$ %s\\n' {}\n",
+            quote(&command_line(&st.argv))
+        ));
         s.push_str(&format!(
             "{} || {{ st=$?; printf '%s failed {} %s\\n' '{MARK}' \"$st\"; exit \"$st\"; }}\n",
             command_line(&st.argv),
@@ -417,15 +437,26 @@ mod tests {
             ]
         );
         assert!(p.root);
-        let p = plan(&Action::UpdateAll(Power::Shutdown), &ctx(Distro::Arch, true));
-        assert_eq!(command_line(&p.steps[1].argv), "nirux update-shutdown --yes");
+        let p = plan(
+            &Action::UpdateAll(Power::Shutdown),
+            &ctx(Distro::Arch, true),
+        );
+        assert_eq!(
+            command_line(&p.steps[1].argv),
+            "nirux update-shutdown --yes"
+        );
         // Without NIRUX: the package manager itself, no power action.
         let p = plan(&Action::UpdateAll(Power::None), &ctx(Distro::Debian, false));
         assert_eq!(command_line(&p.steps[1].argv), "sudo apt-get update");
-        assert_eq!(command_line(&p.steps[2].argv), "sudo apt-get -y full-upgrade");
-        assert!(plan(&Action::UpdateAll(Power::Reboot), &ctx(Distro::Void, false))
-            .refused
-            .is_some());
+        assert_eq!(
+            command_line(&p.steps[2].argv),
+            "sudo apt-get -y full-upgrade"
+        );
+        assert!(
+            plan(&Action::UpdateAll(Power::Reboot), &ctx(Distro::Void, false))
+                .refused
+                .is_some()
+        );
     }
 
     #[test]
@@ -437,10 +468,16 @@ mod tests {
             "sudo apt-get install --only-upgrade -y mpv vim"
         );
         let p = plan(&Action::Update(items.clone()), &ctx(Distro::Arch, true));
-        assert_eq!(command_line(&p.steps[0].argv), "sudo pacman -Syu --noconfirm");
+        assert_eq!(
+            command_line(&p.steps[0].argv),
+            "sudo pacman -Syu --noconfirm"
+        );
         assert!(p.notes[0].contains("partial upgrades"));
         let p = plan(&Action::Update(items), &ctx(Distro::Void, true));
-        assert_eq!(command_line(&p.steps[0].argv), "sudo xbps-install -Suy mpv vim");
+        assert_eq!(
+            command_line(&p.steps[0].argv),
+            "sudo xbps-install -Suy mpv vim"
+        );
         // An extra whose new pin comes with the next NIRUX: NIRUX first.
         let mut e = Item::new(Source::Extra, "nirusys");
         e.tags.push(Tag::WithNirux("0.12.394".into()));
@@ -452,7 +489,10 @@ mod tests {
     #[test]
     fn install_and_remove() {
         let p = plan(&Action::Install(sys_item("mpv")), &ctx(Distro::Arch, true));
-        assert_eq!(command_line(&p.steps[0].argv), "sudo pacman -S --needed mpv");
+        assert_eq!(
+            command_line(&p.steps[0].argv),
+            "sudo pacman -S --needed mpv"
+        );
         assert!(p.interactive);
         let p = plan(&Action::Remove(sys_item("mpv")), &ctx(Distro::Void, true));
         assert_eq!(command_line(&p.steps[0].argv), "sudo xbps-remove -R mpv");
@@ -460,10 +500,15 @@ mod tests {
         let p = plan(&Action::Install(e.clone()), &ctx(Distro::Debian, false));
         assert!(p.refused.is_some());
         let p = plan(&Action::Remove(e), &ctx(Distro::Debian, true));
-        assert_eq!(command_line(&p.steps[0].argv), "nirux extras uninstall nirusys");
+        assert_eq!(
+            command_line(&p.steps[0].argv),
+            "nirux extras uninstall nirusys"
+        );
         assert!(!p.root);
         let c = Item::new(Source::Nirux, "niruwm");
-        assert!(plan(&Action::Remove(c), &ctx(Distro::Debian, true)).refused.is_some());
+        assert!(plan(&Action::Remove(c), &ctx(Distro::Debian, true))
+            .refused
+            .is_some());
     }
 
     #[test]
@@ -480,7 +525,12 @@ mod tests {
         p.steps.push(step("one", v(&["true"])));
         p.steps.push(step("two's", v(&["sh", "-c", "exit 3"])));
         p.steps.push(step("never", v(&["echo", "no"])));
-        let o = crate::sys::run(&["sh", "-c", &script(&p)], &[], std::time::Duration::from_secs(5)).unwrap();
+        let o = crate::sys::run(
+            &["sh", "-c", &script(&p)],
+            &[],
+            std::time::Duration::from_secs(5),
+        )
+        .unwrap();
         assert!(!o.ok);
         assert!(o.stdout.contains("::nirustore:: step 2/3 two's"));
         assert!(o.stdout.contains("::nirustore:: failed 2 3"));

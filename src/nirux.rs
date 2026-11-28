@@ -115,7 +115,10 @@ pub fn cached_latest(sys: &dyn Sys, cache: &Path) -> Option<String> {
             }
         }
     }
-    for p in [ch.join("nirux/latest-release"), ch.join("nirubar/nirux-update")] {
+    for p in [
+        ch.join("nirux/latest-release"),
+        ch.join("nirubar/nirux-update"),
+    ] {
         if let Some(v) = sys.read(&p).and_then(|t| version::parse(&t)) {
             found.push(v);
         }
@@ -231,7 +234,11 @@ pub fn check(sys: &dyn Sys, cache: &Path) -> PartData {
                     } else {
                         format!(
                             "A new NIRUX release: {}",
-                            crate::model::plural(ch.len(), "component changes", "components change")
+                            crate::model::plural(
+                                ch.len(),
+                                "component changes",
+                                "components change"
+                            )
                         )
                     };
                     ch
@@ -364,7 +371,11 @@ pub fn check(sys: &dyn Sys, cache: &Path) -> PartData {
 /// Ask GitHub for the newest NIRUX release and, when it is newer than
 /// `installed`, fetch its manifest and its extras pins into `cache`.
 /// Returns a line for the log.
-pub fn fetch_latest(sys: &dyn Sys, cache: &Path, installed: Option<&str>) -> Result<String, String> {
+pub fn fetch_latest(
+    sys: &dyn Sys,
+    cache: &Path,
+    installed: Option<&str>,
+) -> Result<String, String> {
     let url = format!("{API}/nirux/releases/latest");
     let body = curl(sys, &url, true).ok_or("GitHub did not answer")?;
     let v: serde_json::Value =
@@ -387,7 +398,11 @@ pub fn fetch_latest(sys: &dyn Sys, cache: &Path, installed: Option<&str>) -> Res
     }
     let mf = cache.join(format!("manifest-{tag}"));
     if !mf.exists() {
-        if let Some(m) = curl(sys, &format!("{REPO_URL}/releases/download/v{tag}/manifest"), false) {
+        if let Some(m) = curl(
+            sys,
+            &format!("{REPO_URL}/releases/download/v{tag}/manifest"),
+            false,
+        ) {
             if parse_manifest(&m).0.as_deref() == Some(tag.as_str()) {
                 let _ = paths::write_atomic(&mf, m.as_bytes());
             }
@@ -395,7 +410,8 @@ pub fn fetch_latest(sys: &dyn Sys, cache: &Path, installed: Option<&str>) -> Res
     }
     let ef = cache.join(format!("extras-{tag}.txt"));
     if !ef.exists() {
-        let raw = format!("https://raw.githubusercontent.com/nirucon/nirux/v{tag}/src/32-extras.sh");
+        let raw =
+            format!("https://raw.githubusercontent.com/nirucon/nirux/v{tag}/src/32-extras.sh");
         if let Some(src) = curl(sys, &raw, false) {
             let rows: Vec<String> = catalog::parse_extras_table(&src)
                 .into_iter()
@@ -476,14 +492,20 @@ mod tests {
             .replace("suite 0.12.393", "suite 0.12.394")
             .replace("niruwm 0.37.19", "niruwm 0.37.20");
         let s = base()
-            .file("/cache/latest.json", "{\"version\":\"0.12.394\",\"checked\":1}")
+            .file(
+                "/cache/latest.json",
+                "{\"version\":\"0.12.394\",\"checked\":1}",
+            )
             .file(&home(".cache/nirubar/nirux-update"), "0.12.390\n")
             .file("/cache/manifest-0.12.394", &manifest)
             .file(
                 "/cache/extras-0.12.394.txt",
                 &format!("nirunote nirunote 1.1.0 {}", "0".repeat(64)),
             )
-            .file(&home(".local/share/nirux/pending-system"), "update /etc/sudoers.d/nirux\n");
+            .file(
+                &home(".local/share/nirux/pending-system"),
+                "update /etc/sudoers.d/nirux\n",
+            );
         let d = check(&s, Path::new("/cache"));
         let suite = d.updates.iter().find(|i| i.name == "nirux").unwrap();
         assert_eq!(suite.version_line(), "0.12.393 -> 0.12.394");
@@ -491,7 +513,11 @@ mod tests {
         let note = d.updates.iter().find(|i| i.name == "nirunote").unwrap();
         assert_eq!(note.candidate.as_deref(), Some("1.1.0"));
         assert!(note.has(&Tag::WithNirux("0.12.394".into())));
-        let pend = d.updates.iter().find(|i| i.name == "nirux-pending").unwrap();
+        let pend = d
+            .updates
+            .iter()
+            .find(|i| i.name == "nirux-pending")
+            .unwrap();
         assert_eq!(pend.details, ["update /etc/sudoers.d/nirux"]);
     }
 
@@ -507,7 +533,10 @@ mod tests {
     #[test]
     fn nightly_update_state() {
         let s = FakeSys::new()
-            .file("/etc/nirux/autoupdate.conf", "enabled=yes\nuser=me\nwindow=02:00-04:00\n")
+            .file(
+                "/etc/nirux/autoupdate.conf",
+                "enabled=yes\nuser=me\nwindow=02:00-04:00\n",
+            )
             .file(
                 "/var/lib/nirux/autoupdate/latest",
                 "NIRUX nightly update: host · 2026-11-28 03:12 · updated · OK\nmore\n",

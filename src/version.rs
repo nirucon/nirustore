@@ -95,7 +95,10 @@ mod tests {
     fn versions() {
         assert_eq!(parse("NIRUWM 0.37.15\n").as_deref(), Some("0.37.15"));
         assert_eq!(parse("nirulock v0.29.0").as_deref(), Some("0.29.0"));
-        assert_eq!(parse("{\"tag_name\":\"v0.12.393\"}").as_deref(), Some("0.12.393"));
+        assert_eq!(
+            parse("{\"tag_name\":\"v0.12.393\"}").as_deref(),
+            Some("0.12.393")
+        );
         assert_eq!(parse("no version"), None);
         assert!(older("0.29.0", "0.30"));
         assert!(!older("0.30.0", "0.30"));

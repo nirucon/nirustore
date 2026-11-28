@@ -39,7 +39,11 @@ pub fn pick_releases(json: &str, from: Option<&str>, to: &str) -> Vec<(String, S
     let mut out: Vec<(String, String, String)> = arr
         .iter()
         .filter_map(|r| {
-            let tag = r.get("tag_name")?.as_str()?.trim_start_matches('v').to_string();
+            let tag = r
+                .get("tag_name")?
+                .as_str()?
+                .trim_start_matches('v')
+                .to_string();
             if !version::valid(&tag) || version::older(to, &tag) {
                 return None;
             }
@@ -51,7 +55,11 @@ pub fn pick_releases(json: &str, from: Option<&str>, to: &str) -> Vec<(String, S
                 .and_then(|d| d.as_str())
                 .map(|d| d.chars().take(10).collect())
                 .unwrap_or_default();
-            let body = r.get("body").and_then(|b| b.as_str()).unwrap_or("").to_string();
+            let body = r
+                .get("body")
+                .and_then(|b| b.as_str())
+                .unwrap_or("")
+                .to_string();
             Some((tag, date, body))
         })
         .collect();

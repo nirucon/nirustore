@@ -248,12 +248,23 @@ fn debian_updates(sys: &dyn Sys) -> PartData {
     };
     let mut items = parse_apt_upgradable(&o.stdout);
     let sim = sys
-        .run(&["apt-get", "-s", "-o", "Debug::NoLocking=1", "dist-upgrade"], QUICK)
+        .run(
+            &["apt-get", "-s", "-o", "Debug::NoLocking=1", "dist-upgrade"],
+            QUICK,
+        )
         .map(|o| parse_apt_simulation(&o.stdout))
         .unwrap_or_default();
     let sizes = sys
         .run(
-            &["apt-get", "--print-uris", "-qq", "-y", "-o", "Debug::NoLocking=1", "dist-upgrade"],
+            &[
+                "apt-get",
+                "--print-uris",
+                "-qq",
+                "-y",
+                "-o",
+                "Debug::NoLocking=1",
+                "dist-upgrade",
+            ],
             QUICK,
         )
         .map(|o| parse_apt_uris(&o.stdout))
@@ -350,7 +361,10 @@ fn reboot_debian(sys: &dyn Sys) -> Option<String> {
     Some(if pkgs.is_empty() {
         "A restart is needed to finish an earlier update".into()
     } else {
-        format!("A restart is needed to finish an earlier update ({})", pkgs.join(", "))
+        format!(
+            "A restart is needed to finish an earlier update ({})",
+            pkgs.join(", ")
+        )
     })
 }
 
@@ -361,9 +375,8 @@ fn reboot_modules(sys: &dyn Sys) -> Option<String> {
     if rel.is_empty() || !sys.exists(&paths::system("/usr/lib/modules")) {
         return None;
     }
-    (!sys.exists(&paths::system(&format!("/usr/lib/modules/{rel}")))).then(|| {
-        format!("The running kernel {rel} was replaced: restart to use the new one")
-    })
+    (!sys.exists(&paths::system(&format!("/usr/lib/modules/{rel}"))))
+        .then(|| format!("The running kernel {rel} was replaced: restart to use the new one"))
 }
 
 fn debian_installed(sys: &dyn Sys) -> PartData {
@@ -468,12 +481,7 @@ pub fn parse_pacman_search(text: &str) -> Vec<Item> {
         it.candidate = Some(ver.to_string());
         if let Some(i) = line.find("[installed") {
             let inner = &line[i + 1..line[i..].find(']').map_or(line.len(), |e| i + e)];
-            it.installed = Some(
-                inner
-                    .strip_prefix("installed: ")
-                    .unwrap_or(ver)
-                    .to_string(),
-            );
+            it.installed = Some(inner.strip_prefix("installed: ").unwrap_or(ver).to_string());
         }
         out.push(it);
     }
@@ -502,7 +510,10 @@ fn arch_updates(sys: &dyn Sys, db: &Path) -> PartData {
         }
     } else {
         match sys.run(&["pacman", "-Qu"], QUICK) {
-            Some(o) => (o.stdout, "pacman -Qu (install pacman-contrib for fresh answers)"),
+            Some(o) => (
+                o.stdout,
+                "pacman -Qu (install pacman-contrib for fresh answers)",
+            ),
             None => {
                 d.message = "pacman -Qu did not answer".into();
                 return d;
@@ -872,7 +883,10 @@ mod tests {
                 "apt-get --print-uris -qq -y -o Debug::NoLocking=1 dist-upgrade",
                 Output::ok(&fix("debian/apt-print-uris.txt")),
             )
-            .file("/var/run/reboot-required", "*** System restart required ***\n")
+            .file(
+                "/var/run/reboot-required",
+                "*** System restart required ***\n",
+            )
             .file(
                 "/var/run/reboot-required.pkgs",
                 "linux-image-6.8.0-149-generic\nlinux-base\n",
@@ -890,7 +904,12 @@ mod tests {
             .collect();
         assert_eq!(
             actionable,
-            ["example-tool", "distro-info", "libsqlite3-0", "python3-distro-info"]
+            [
+                "example-tool",
+                "distro-info",
+                "libsqlite3-0",
+                "python3-distro-info"
+            ]
         );
         let tool = d.updates.iter().find(|i| i.name == "example-tool").unwrap();
         assert_eq!(tool.size, Some(4_594_772));
@@ -961,7 +980,10 @@ mod tests {
         let found = parse_pacman_search(&fix("arch/pacman-Ss.txt"));
         assert_eq!(found[0].name, "mpv");
         assert_eq!(found[0].installed.as_deref(), Some("1:0.38.0-1"));
-        assert_eq!(found[0].summary, "a free, open source, and cross-platform media player");
+        assert_eq!(
+            found[0].summary,
+            "a free, open source, and cross-platform media player"
+        );
         assert_eq!(found[1].installed, None);
         let recs = parse_pacman_records(&fix("arch/pacman-Qei.txt"));
         assert_eq!(recs.len(), 2);
@@ -972,7 +994,10 @@ mod tests {
     fn void_outputs() {
         let s = FakeSys::new()
             .cmd("xbps-query -l", Output::ok(&fix("void/xbps-query-l.txt")))
-            .cmd("xbps-install -Mun", Output::ok(&fix("void/xbps-install-Mun.txt")))
+            .cmd(
+                "xbps-install -Mun",
+                Output::ok(&fix("void/xbps-install-Mun.txt")),
+            )
             .cmd("xbps-query -m", Output::ok("mpv-0.38.0_1\nvim-9.1.0_1\n"))
             .cmd("uname -r", Output::ok("6.12.1_1\n"))
             .file("/usr/lib/modules/6.12.1_1/modules.dep", "");
@@ -983,7 +1008,10 @@ mod tests {
         assert!(d.updates[0].has(&Tag::Kernel));
         assert_eq!(d.updates[0].installed.as_deref(), Some("6.12.1_1"));
         assert_eq!(d.updates[0].size, Some(120_000_000));
-        assert_eq!(d.updates[1].summary, "Video player based on MPlayer/mplayer2");
+        assert_eq!(
+            d.updates[1].summary,
+            "Video player based on MPlayer/mplayer2"
+        );
         assert_eq!(d.reboot, None);
         let i = check_installed(&s, Distro::Void);
         assert_eq!(i.installed.len(), 2);
@@ -992,12 +1020,18 @@ mod tests {
         assert_eq!(found[0].name, "mpv");
         assert!(found[0].installed.is_some());
         assert!(found[1].installed.is_none());
-        assert_eq!(split_pkgver("font-awesome6-6.5.1_1"), ("font-awesome6".into(), "6.5.1_1".into()));
+        assert_eq!(
+            split_pkgver("font-awesome6-6.5.1_1"),
+            ("font-awesome6".into(), "6.5.1_1".into())
+        );
     }
 
     #[test]
     fn search_words_are_safe() {
-        assert_eq!(search_words("Video  player; rm -rf"), ["video", "player", "rm", "rf"]);
+        assert_eq!(
+            search_words("Video  player; rm -rf"),
+            ["video", "player", "rm", "rf"]
+        );
         assert!(search_words("a").is_empty());
     }
 }

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2430"/>
+      <stop offset="1" stop-color="#0e1218"/>
+    </linearGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="2" fill="#000" opacity="0.18"/>
+    </pattern>
+  </defs>
+  <rect x="6" y="10" width="116" height="108" rx="10" fill="#3b4252"/>
+  <rect x="14" y="18" width="100" height="92" rx="4" fill="url(#screen)"/>
+  <!-- an upward arrow over a shelf: updates and a store -->
+  <polygon points="64,28 92,58 74,58 74,82 54,82 54,58 36,58" fill="#88c0d0"/>
+  <rect x="30" y="90" width="68" height="6" fill="#4c566a"/>
+  <rect x="30" y="90" width="40" height="6" fill="#eceff4"/>
+  <rect x="14" y="18" width="100" height="92" rx="4" fill="url(#scan)"/>
+</svg>

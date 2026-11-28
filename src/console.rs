@@ -37,6 +37,7 @@ impl Phase {
 }
 
 #[derive(Default)]
+#[allow(clippy::enum_variant_names)]
 enum Esc {
     #[default]
     None,
@@ -235,20 +236,23 @@ impl Console {
             }
             if t.starts_with("Setting up ") {
                 self.set_up += 1;
-                if self.total > 0 {
-                    self.percent = Some(((self.set_up * 100) / self.total).min(100) as u8);
+                if let Some(p) = (self.set_up * 100).checked_div(self.total) {
+                    self.percent = Some(p.min(100) as u8);
                 }
             }
         }
         let low = t.to_ascii_lowercase();
-        if t.starts_with("Get:") || low.starts_with("downloading") || low.contains(":: retrieving packages") || low.contains("[*] downloading") {
+        if t.starts_with("Get:")
+            || low.starts_with("downloading")
+            || low.contains(":: retrieving packages")
+            || low.contains("[*] downloading")
+        {
             self.phase = Phase::Downloading;
         }
         if t.starts_with("Unpacking ")
             || t.starts_with("Setting up ")
             || t.starts_with("Preparing to unpack")
-            || low.contains("upgrading ")
-                && t.starts_with('(')
+            || low.contains("upgrading ") && t.starts_with('(')
             || low.contains("installing ") && t.starts_with('(')
             || low.contains(": unpacking")
             || low.contains(": configuring")
@@ -294,8 +298,9 @@ impl Console {
 
     /// The prompt is for a password (asked without echo).
     pub fn wants_secret(&self) -> bool {
-        self.prompt()
-            .is_some_and(|p| p.to_ascii_lowercase().contains("password") || p.contains("passphrase"))
+        self.prompt().is_some_and(|p| {
+            p.to_ascii_lowercase().contains("password") || p.contains("passphrase")
+        })
     }
 }
 
@@ -306,7 +311,13 @@ fn apt_count(t: &str) -> Option<usize> {
     }
     let mut w = t.split_whitespace();
     let up: usize = w.next()?.parse().ok()?;
-    let new: usize = t.split(", ").nth(1)?.split_whitespace().next()?.parse().ok()?;
+    let new: usize = t
+        .split(", ")
+        .nth(1)?
+        .split_whitespace()
+        .next()?
+        .parse()
+        .ok()?;
     Some(up + new)
 }
 
@@ -316,7 +327,11 @@ fn pacman_count(t: &str) -> Option<u8> {
     let (a, b) = inner.trim().split_once('/')?;
     let (a, b): (usize, usize) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
     let after = after.to_ascii_lowercase();
-    if b == 0 || !(after.contains("upgrading") || after.contains("installing") || after.contains("reinstalling")) {
+    if b == 0
+        || !(after.contains("upgrading")
+            || after.contains("installing")
+            || after.contains("reinstalling"))
+    {
         return None;
     }
     Some(((a * 100) / b).min(100) as u8)

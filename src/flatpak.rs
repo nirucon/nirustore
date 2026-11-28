@@ -16,7 +16,11 @@ fn now() -> u64 {
 /// Tab-separated columns, as flatpak prints them without a terminal.
 fn rows(text: &str, n: usize) -> Vec<Vec<String>> {
     text.lines()
-        .map(|l| l.split('\t').map(|c| c.trim().to_string()).collect::<Vec<_>>())
+        .map(|l| {
+            l.split('\t')
+                .map(|c| c.trim().to_string())
+                .collect::<Vec<_>>()
+        })
         .filter(|c| c.len() >= n && !c[1].is_empty())
         .collect()
 }
@@ -43,7 +47,11 @@ pub fn parse_updates(text: &str, installed: &[Item]) -> Vec<Item> {
         .map(|c| {
             let mut it = Item::new(Source::Flatpak, &c[1]);
             it.title = c[0].clone();
-            it.candidate = Some(if c[2].is_empty() { "newer".into() } else { c[2].clone() });
+            it.candidate = Some(if c[2].is_empty() {
+                "newer".into()
+            } else {
+                c[2].clone()
+            });
             it.size = c.get(3).and_then(|s| parse_size(s));
             if let Some(i) = installed.iter().find(|i| i.name == it.name) {
                 it.installed = i.installed.clone();
@@ -81,13 +89,24 @@ pub fn check(sys: &dyn Sys) -> PartData {
     }
     let installed = sys
         .run(
-            &["flatpak", "list", "--app", "--columns=name,application,version,size,origin"],
+            &[
+                "flatpak",
+                "list",
+                "--app",
+                "--columns=name,application,version,size,origin",
+            ],
             Duration::from_secs(20),
         )
         .map(|o| parse_list(&o.stdout))
         .unwrap_or_default();
     match sys.run(
-        &["flatpak", "remote-ls", "--updates", "--app", "--columns=name,application,version,download-size"],
+        &[
+            "flatpak",
+            "remote-ls",
+            "--updates",
+            "--app",
+            "--columns=name,application,version,download-size",
+        ],
         Duration::from_secs(60),
     ) {
         Some(o) if o.ok => {

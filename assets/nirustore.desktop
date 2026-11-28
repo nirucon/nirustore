@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=NIRUSTORE
+GenericName=Software and updates
+Comment=Updates and software for the NIRUX desktop: system packages, the NIRUX suite, its extras and Flatpak in one window
+Exec=nirustore
+Icon=nirustore
+Terminal=false
+Categories=System;PackageManager;Settings;
+Keywords=update;updates;upgrade;store;app store;software;packages;install;extras;flatpak;apt;pacman;xbps;
+StartupNotify=false
+StartupWMClass=nirustore
+Actions=updates;store;installed;
+
+[Desktop Action updates]
+Name=Updates
+Exec=nirustore --updates
+
+[Desktop Action store]
+Name=Store
+Exec=nirustore store
+
+[Desktop Action installed]
+Name=Installed
+Exec=nirustore installed

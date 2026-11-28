@@ -15,7 +15,10 @@ use std::sync::mpsc::Sender;
 pub enum Event {
     Output(Vec<u8>),
     /// The job ended: its exit code, or the signal that ended it.
-    Exit { code: Option<i32>, signal: Option<i32> },
+    Exit {
+        code: Option<i32>,
+        signal: Option<i32>,
+    },
 }
 
 pub struct Job {
@@ -43,7 +46,9 @@ pub fn spawn(
 ) -> std::io::Result<Job> {
     // SAFETY: plain libc calls on descriptors this function owns.
     let master = unsafe {
-        let fd = cvt(libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY | libc::O_CLOEXEC))?;
+        let fd = cvt(libc::posix_openpt(
+            libc::O_RDWR | libc::O_NOCTTY | libc::O_CLOEXEC,
+        ))?;
         OwnedFd::from_raw_fd(fd)
     };
     let m = master.as_raw_fd();
@@ -89,6 +94,18 @@ pub fn spawn(
             if libc::ioctl(0, libc::TIOCSCTTY as _, 0) < 0 {
                 return Err(std::io::Error::last_os_error());
             }
+            // A program started in the background of a shell inherits an
+            // ignored SIGINT; the job must stop on Ctrl+C like in a
+            // terminal.
+            for sig in [
+                libc::SIGINT,
+                libc::SIGQUIT,
+                libc::SIGTERM,
+                libc::SIGHUP,
+                libc::SIGPIPE,
+            ] {
+                libc::signal(sig, libc::SIG_DFL);
+            }
             Ok(())
         });
     }
@@ -99,8 +116,25 @@ pub fn spawn(
         .name("nirustore-job".into())
         .spawn(move || {
             let mut f = File::from(reader);
+            let fd = f.as_raw_fd();
             let mut buf = vec![0u8; 16 * 1024];
+            let mut exited = None;
             loop {
+                // Wait for output, and look whether the job has ended: a
+                // program it left behind may keep the terminal open.
+                let mut pfd = libc::pollfd {
+                    fd,
+                    events: libc::POLLIN,
+                    revents: 0,
+                };
+                let r = unsafe { libc::poll(&mut pfd, 1, 250) };
+                if r == 0 {
+                    if let Ok(Some(st)) = child.try_wait() {
+                        exited = Some(st);
+                        break;
+                    }
+                    continue;
+                }
                 match f.read(&mut buf) {
                     Ok(0) => break,
                     Ok(n) => {
@@ -114,7 +148,7 @@ pub fn spawn(
                     Err(_) => break,
                 }
             }
-            let st = child.wait().ok();
+            let st = exited.or_else(|| child.wait().ok());
             use std::os::unix::process::ExitStatusExt;
             let _ = tx.send(Event::Exit {
                 code: st.and_then(|s| s.code()),
@@ -223,6 +257,10 @@ mod tests {
         let (tx, rx) = channel();
         let job = spawn("echo ready; sleep 30", 80, 24, &[], tx, || {}).unwrap();
         collect(&rx, "ready");
+        // As a person would: a moment after the start (a Ctrl+C in the
+        // very instant a shell starts its next command can be lost, in
+        // any terminal).
+        std::thread::sleep(Duration::from_millis(150));
         job.interrupt();
         let t = std::time::Instant::now();
         loop {

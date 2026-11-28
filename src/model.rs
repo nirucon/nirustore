@@ -28,7 +28,12 @@ impl Source {
             Source::Flatpak => "Flatpak",
         }
     }
-    pub const ALL: [Source; 4] = [Source::Nirux, Source::Extra, Source::System, Source::Flatpak];
+    pub const ALL: [Source; 4] = [
+        Source::Nirux,
+        Source::Extra,
+        Source::System,
+        Source::Flatpak,
+    ];
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -278,7 +283,11 @@ impl Snapshot {
     }
     /// The oldest check of any part (unix seconds).
     pub fn checked(&self) -> Option<u64> {
-        self.parts.values().map(|d| d.checked).filter(|c| *c > 0).min()
+        self.parts
+            .values()
+            .map(|d| d.checked)
+            .filter(|c| *c > 0)
+            .min()
     }
 }
 
@@ -356,7 +365,10 @@ pub fn headline(s: &Summary, items: &[Item]) -> String {
         parts.join(", ")
     );
     if s.bytes > 0 {
-        out.push_str(&format!(" · {} to download", crate::version::human_size(s.bytes)));
+        out.push_str(&format!(
+            " · {} to download",
+            crate::version::human_size(s.bytes)
+        ));
     }
     out
 }
@@ -388,7 +400,12 @@ mod tests {
     #[test]
     fn summary_counts_what_will_install() {
         let v = vec![
-            item(Source::System, "linux-image-generic", 1_000_000, vec![Tag::Kernel]),
+            item(
+                Source::System,
+                "linux-image-generic",
+                1_000_000,
+                vec![Tag::Kernel],
+            ),
             item(Source::System, "mesa", 5_000_000, vec![Tag::Phased]),
             item(Source::Extra, "nirusys", 0, vec![]),
         ];
