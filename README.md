@@ -123,6 +123,13 @@ from NIRUSID). It takes about 5.5 MB of memory, shows its first frame in
 
 ## Installation
 
+NIRUX installs the prebuilt bundle from the GitHub release
+(`nirustore-VERSION-x86_64-linux.tar.gz`, checked against the SHA-256 that
+NIRUX pins): no cargo and no build, a few seconds. To install a
+downloaded bundle yourself, unpack it and run
+`./install.sh --prebuilt .` in its folder. The steps below build from
+source.
+
 ### With NIRUX
 
 ```sh
