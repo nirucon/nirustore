@@ -1,15 +1,6 @@
-//! The NIRU X11 toolkit, copied from NIRUSETTINGS (which has it from
-//! NIRUSYS): a tile canvas in shared memory, text in the theme font and the
-//! 8x8 pixel font from NIRUSID, the live NIRUX theme, and the event loop.
-//! The modules are shared by copy with the other NIRU tools, so not every
-//! function is used.
-#![allow(dead_code)]
-pub mod canvas;
-pub mod pixfont;
-pub mod shell;
-pub mod text;
-pub mod theme;
-pub mod x;
+//! The NIRU X11 toolkit comes from NIRUKIT (the crate shared by the NIRUX
+//! GUI apps); NIRUSTORE adds its window icons.
+pub use nirukit::{canvas, pixfont, shell, text, theme, x};
 
 use canvas::{Canvas, Rect};
 use theme::{blend, Palette};

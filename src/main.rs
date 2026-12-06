@@ -103,6 +103,7 @@ fn add_local_bin_to_path() {
 }
 
 fn main() {
+    nirukit::app::init("nirustore");
     add_local_bin_to_path();
     let started = std::time::Instant::now();
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -140,7 +141,7 @@ fn main() {
             &c,
             screen_no,
             CLAIM,
-            gui::shell::REQUEST_PROP,
+            gui::shell::request_prop(),
             &what.to_lowercase(),
         )
     {
