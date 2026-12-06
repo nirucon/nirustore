@@ -1,5 +1,14 @@
 # Changelog
 
+# NIRUSTORE 0.1.2
+
+Notes for every version.
+
+- Release notes ("c") also cover versions whose GitHub release was cleaned
+  up: NIRUX repositories keep only their two newest releases, so versions in
+  between are described by their release commits ("1.2.3: what changed").
+- The tests no longer read the NIRUX caches of the machine they run on.
+
 # NIRUSTORE 0.1.1
 
 Prebuilt.

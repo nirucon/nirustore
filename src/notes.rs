@@ -73,6 +73,73 @@ pub fn pick_releases(json: &str, from: Option<&str>, to: &str) -> Vec<(String, S
     out
 }
 
+/// The version a commit message announces: "1.2.3: what changed" or
+/// "NAME 1.2.3: what changed", with the summary.
+fn commit_version(subject: &str) -> Option<(&str, &str)> {
+    let (head, summary) = subject.split_once(": ")?;
+    let version = head.rsplit(' ').next()?;
+    let named = head.len() > version.len();
+    if !version::valid(version)
+        || (named
+            && !head[..head.len() - version.len()]
+                .trim()
+                .bytes()
+                .all(|b| b.is_ascii_uppercase()))
+    {
+        return None;
+    }
+    Some((version, summary))
+}
+
+/// The GitHub commits JSON: (version, date, body) for release commits newer
+/// than `from` and not newer than `to`, newest first. Several commits for one
+/// version become one entry. Each repository keeps only its two newest
+/// releases, so the commit log is where older versions are described.
+pub fn pick_commits(json: &str, from: Option<&str>, to: &str) -> Vec<(String, String, String)> {
+    let Ok(serde_json::Value::Array(arr)) = serde_json::from_str::<serde_json::Value>(json) else {
+        return Vec::new();
+    };
+    let mut out: Vec<(String, String, String)> = Vec::new();
+    for c in &arr {
+        let Some(message) = c.pointer("/commit/message").and_then(|m| m.as_str()) else {
+            continue;
+        };
+        let (subject, rest) = message.split_once('\n').unwrap_or((message, ""));
+        let Some((tag, summary)) = commit_version(subject.trim()) else {
+            continue;
+        };
+        if version::older(to, tag) || from.is_some_and(|f| !version::older(f, tag)) {
+            continue;
+        }
+        let mut body = format!("- {summary}");
+        let rest = rest.trim();
+        if !rest.is_empty() {
+            body.push_str("\n\n");
+            body.push_str(rest);
+        }
+        if let Some(entry) = out.iter_mut().find(|e| e.0 == tag) {
+            // Newest first: an earlier commit of the same version goes after.
+            entry.2.push('\n');
+            entry.2.push_str(&body);
+            continue;
+        }
+        let date = c
+            .pointer("/commit/committer/date")
+            .and_then(|d| d.as_str())
+            .map(|d| d.chars().take(10).collect())
+            .unwrap_or_default();
+        out.push((tag.to_string(), date, body));
+    }
+    out.sort_by(|a, b| {
+        if version::older(&a.0, &b.0) {
+            std::cmp::Ordering::Greater
+        } else {
+            std::cmp::Ordering::Less
+        }
+    });
+    out
+}
+
 /// The notes for an item, or why there are none.
 pub fn fetch(sys: &dyn Sys, distro: Distro, it: &Item) -> String {
     match it.source {
@@ -95,13 +162,30 @@ pub fn fetch(sys: &dyn Sys, distro: Distro, it: &Item) -> String {
             if let Ok(t) = std::fs::read_to_string(&file) {
                 return t;
             }
-            let url = format!("https://api.github.com/repos/nirucon/{repo}/releases?per_page=30");
+            let url = format!("https://api.github.com/repos/nirucon/{repo}/releases?per_page=10");
             let Some(json) = crate::nirux::curl(sys, &url, true) else {
                 return format!(
                     "GitHub did not answer. The notes are at https://github.com/nirucon/{repo}/releases"
                 );
             };
-            let rel = pick_releases(&json, from.as_deref(), &to);
+            let mut rel = pick_releases(&json, from.as_deref(), &to);
+            // Only the two newest releases are kept: versions in between are
+            // described by their release commits.
+            let url = format!("https://api.github.com/repos/nirucon/{repo}/commits?per_page=100");
+            if let Some(json) = crate::nirux::curl(sys, &url, true) {
+                for c in pick_commits(&json, from.as_deref(), &to) {
+                    if !rel.iter().any(|r| r.0 == c.0) {
+                        rel.push(c);
+                    }
+                }
+                rel.sort_by(|a, b| {
+                    if version::older(&a.0, &b.0) {
+                        std::cmp::Ordering::Greater
+                    } else {
+                        std::cmp::Ordering::Less
+                    }
+                });
+            }
             if rel.is_empty() {
                 return format!(
                     "No release notes for {to}. See https://github.com/nirucon/{repo}/blob/main/CHANGELOG.md"
@@ -155,5 +239,26 @@ mod tests {
         assert_eq!(v, ["0.1.2", "0.1.1"]);
         assert_eq!(r[0].1, "2026-11-27");
         assert_eq!(plain(&r[0].2), "Fixed\n• a bug");
+    }
+
+    #[test]
+    fn release_commits_describe_pruned_versions() {
+        let json = r###"[
+          {"commit":{"message":"0.38.1: install.sh carries the version","committer":{"date":"2026-12-06T12:00:00Z"}}},
+          {"commit":{"message":"test: cleanup","committer":{"date":"2026-12-06T11:00:00Z"}}},
+          {"commit":{"message":"0.38.1: bars survive screen events\n\nLonger text.","committer":{"date":"2026-12-06T10:00:00Z"}}},
+          {"commit":{"message":"NIRUWM 0.38.0: studio mode","committer":{"date":"2026-11-29T10:00:00Z"}}},
+          {"commit":{"message":"Fix: 1.0 is not a version here","committer":{"date":"2026-11-28T10:00:00Z"}}},
+          {"commit":{"message":"0.37.19: older","committer":{"date":"2026-11-20T10:00:00Z"}}}]"###;
+        let r = pick_commits(json, Some("0.37.19"), "0.38.1");
+        let v: Vec<&str> = r.iter().map(|x| x.0.as_str()).collect();
+        assert_eq!(v, ["0.38.1", "0.38.0"]);
+        assert_eq!(r[0].1, "2026-12-06");
+        assert_eq!(
+            r[0].2,
+            "- install.sh carries the version\n- bars survive screen events\n\nLonger text."
+        );
+        assert_eq!(r[1].2, "- studio mode");
+        assert!(pick_commits("not json", None, "1.0.0").is_empty());
     }
 }

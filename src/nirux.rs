@@ -585,8 +585,10 @@ mod tests {
         assert!(dir.join("manifest-0.12.394").exists());
         let t = std::fs::read_to_string(dir.join("extras-0.12.394.txt")).unwrap();
         assert_eq!(t.lines().count(), 18);
-        let real = crate::sys::RealSys;
-        assert_eq!(cached_latest(&real, &dir).as_deref(), Some("0.12.394"));
+        // What fetch_latest wrote, read without this machine's own caches.
+        let latest = std::fs::read_to_string(dir.join("latest.json")).unwrap();
+        let only_this = FakeSys::new().file(dir.join("latest.json").to_str().unwrap(), &latest);
+        assert_eq!(cached_latest(&only_this, &dir).as_deref(), Some("0.12.394"));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
