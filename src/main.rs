@@ -2,6 +2,7 @@
 mod app;
 mod draw;
 mod gui;
+mod keymap;
 mod worker;
 
 use nirustore::model::{self, Source};

@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased (p5-kit): 0.2.0
+
+The suite's key standard and look from NIRUKIT 0.6.0 (`nirukit::keys`,
+`nirukit::look`); needs NIRUKIT 0.6.0.
+
+- `?` and `F1` open a help overlay with every key, drawn from the same key
+  table the keys are dispatched from. `?` used to put a one-line summary in
+  the status line (the footer still shows the hints of the view). Where
+  text is typed (Run, the search field) `?` types and F1 shows the keys.
+  `Esc`, `?`, `F1` or a click outside closes the overlay.
+- `Ctrl+F` focuses the filter, like `/`; `Ctrl+W` quits, like `Ctrl+Q`.
+- All earlier keys keep working (F5 and Ctrl+R, Tab, `1` to `5` and
+  Alt+`1` to `5`, `u`, Delete and `x`, `c`, Ctrl+N and F2, Esc). Shift or
+  Ctrl with the arrow keys and Ctrl with a digit no longer move or switch
+  views (they never were keys of their own).
+- HiDPI: text, rows, the header, tabs, the search field and the Update
+  all button follow the suite's scale (`NIRU_UI_SCALE`, `ui_scale` in
+  `~/.config/niruwm/appearance.toml`, else `Xft.dpi`); at scale 1 nothing
+  changes.
+- A job that cannot start reads "Could not start the job: REASON".
+
 # NIRUSTORE 0.1.4
 
 - Built on NIRUKIT 0.5.0 (was 0.1.0), the shared toolkit of the NIRUX GUI apps.

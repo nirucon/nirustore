@@ -5,7 +5,9 @@ use crate::gui::canvas::Rect;
 use crate::gui::shell::{App, Frame, KeyEv, Mouse, Redraw};
 use crate::gui::text::{Size, Text};
 use crate::gui::theme::Theme;
+use crate::keymap::{self, K};
 use crate::worker::{Resp, Worker};
+use nirukit::keys::{Help, Keymap};
 use nirustore::console::{Console, Phase};
 use nirustore::history;
 use nirustore::model::{self, Item, Part, Snapshot, Source};
@@ -183,6 +185,9 @@ impl JobState {
 }
 
 pub struct StoreApp {
+    /// The keys and the help overlay drawn from them.
+    pub keymap: Keymap<K>,
+    pub help: Help,
     pub snap: Snapshot,
     pub worker: Worker,
     rx: Receiver<Resp>,
@@ -299,6 +304,8 @@ impl StoreApp {
             blink_at: None,
             has_focus: true,
             quit: false,
+            keymap: keymap::table(),
+            help: Help::default(),
             quit_armed: None,
             title: "NIRUSTORE".into(),
             after_job_refresh: false,
@@ -948,7 +955,10 @@ impl StoreApp {
                     js.rx = Some(rx);
                 }
                 Err(e) => {
-                    self.say(&format!("Could not start: {e}"), Tone::Err);
+                    self.say(
+                        &nirukit::look::could_not("start the job", &e.to_string()),
+                        Tone::Err,
+                    );
                     return;
                 }
             }
@@ -1453,21 +1463,22 @@ impl StoreApp {
 
     fn layout(&mut self, w: i32, h: i32) {
         let body_h = self.body.height;
-        let header_h = 44;
-        let tabs_h = 26;
-        let foot_h = body_h * 2 + self.small.height + 22;
-        let gap = 8;
+        let px = nirukit::look::px;
+        let header_h = px(44);
+        let tabs_h = px(26);
+        let foot_h = body_h * 2 + self.small.height + px(22);
+        let gap = px(8);
         let l = &mut self.l;
         l.w = w;
         l.h = h;
         l.header = Rect::new(0, 0, w, header_h);
-        let sw = (w / 3).clamp(180, 360);
-        l.search = Rect::new(w - sw - 14, 10, sw, 24);
+        let sw = (w / 3).clamp(px(180), px(360));
+        l.search = Rect::new(w - sw - px(14), px(10), sw, px(24));
         l.tabs = Rect::new(gap + 4, header_h + 6, w - 2 * gap - 8, tabs_h);
         let top = l.tabs.bottom() + 6;
         let bh = h - top - foot_h - gap;
-        let detail_w = if w >= 900 {
-            (w * 37 / 100).clamp(300, 520)
+        let detail_w = if w >= px(900) {
+            (w * 37 / 100).clamp(px(300), px(520))
         } else {
             0
         };
@@ -1479,14 +1490,19 @@ impl StoreApp {
         );
         l.detail = Rect::new(l.list.right() + gap, top, detail_w, bh);
         l.foot = Rect::new(gap + 4, h - foot_h - 2, w - 2 * gap - 8, foot_h - 4);
-        l.row_h = (body_h + 9).max(20);
+        l.row_h = (body_h + px(9)).max(px(20));
         let hero_h = if self.view == View::Updates {
             body_h * 2 + self.small.height * 3 + 30
         } else {
             0
         };
         l.hero = Rect::new(l.list.x + 2, l.list.y + 24, l.list.w - 4, hero_h);
-        l.update_all = Rect::new(l.hero.right() - 186, l.hero.y + 8, 176, body_h * 2 + 6);
+        l.update_all = Rect::new(
+            l.hero.right() - px(186),
+            l.hero.y + px(8),
+            px(176),
+            body_h * 2 + px(6),
+        );
         let rows_y = l.list.y + 26 + hero_h + if hero_h > 0 { 4 } else { 0 };
         l.rows = Rect::new(
             l.list.x + 2,
@@ -1513,6 +1529,8 @@ impl StoreApp {
 impl App for StoreApp {
     fn paint(&mut self, f: &mut Frame) {
         crate::draw::paint(self, f);
+        let area = Rect::new(0, 0, self.l.w, self.l.h);
+        self.help.paint(f, area, "NIRUSTORE keys", &self.keymap);
     }
 
     fn dirty(&mut self, _out: &mut Vec<Rect>) {}
@@ -1535,9 +1553,12 @@ impl App for StoreApp {
         );
         if key != self.theme_key {
             self.c = crate::draw::colors(&theme.palette);
+            // HiDPI: the same sizes times the suite's scale (1 on a normal
+            // screen, so nothing changes there).
+            let s = nirukit::look::scale();
             let px = theme.font_px.round().clamp(11.0, 22.0);
-            self.body = text.size(px);
-            self.small = text.size((px - 2.0).max(10.0));
+            self.body = text.size((px * s).round());
+            self.small = text.size(((px - 2.0).max(10.0) * s).round());
             self.theme_key = key;
             self.theme_name = theme.name.clone();
             trace(&format!("theme|{}", theme.name));
@@ -1546,45 +1567,60 @@ impl App for StoreApp {
     }
 
     fn key(&mut self, k: &KeyEv) -> Redraw {
+        // The help overlay holds every key while it is open.
+        if self.help.key(k) {
+            return Redraw::Full;
+        }
         if self.confirm.is_some() {
             self.confirm_key(k);
             return Redraw::Full;
         }
-        // Keys that work everywhere.
-        if k.ctrl && matches!(k.ch, Some('q') | Some('w')) {
-            if self.close_requested() {
-                self.quit = true;
+        let act = self.keymap.lookup(k);
+        // Keys that work everywhere. `?` types where text is typed (Run,
+        // the search field); F1 always shows the keys.
+        let typing = self.view == View::Run || self.search_focus;
+        if act == Some(K::Help) && (k.ch != Some('?') || !typing) {
+            self.help.show();
+            trace("help|open");
+            return Redraw::Full;
+        }
+        match act {
+            Some(K::Quit) => {
+                if self.close_requested() {
+                    self.quit = true;
+                }
+                return Redraw::Full;
             }
-            return Redraw::Full;
+            Some(K::Refresh) => {
+                self.refresh(true);
+                return Redraw::Full;
+            }
+            Some(K::NextView | K::PrevView) => {
+                let n = if self.job.is_some() { 5 } else { 4 };
+                let i = self.view.index();
+                let next = if act == Some(K::PrevView) {
+                    (i + n - 1) % n
+                } else {
+                    (i + 1) % n
+                };
+                self.set_view(View::ALL[next]);
+                self.relayout();
+                return Redraw::Full;
+            }
+            _ => {}
         }
-        if k.sym == 0xffc2 || (k.ctrl && k.ch == Some('r')) {
-            self.refresh(true);
-            return Redraw::Full;
-        }
-        if k.sym == 0xff09 || k.sym == 0xfe20 {
-            let n = if self.job.is_some() { 5 } else { 4 };
-            let i = self.view.index();
-            let next = if k.shift || k.sym == 0xfe20 {
-                (i + n - 1) % n
-            } else {
-                (i + 1) % n
-            };
-            self.set_view(View::ALL[next]);
-            self.relayout();
-            return Redraw::Full;
-        }
+        let nav = matches!(
+            act,
+            Some(K::Up | K::Down | K::PageUp | K::PageDown | K::Act | K::Home | K::End)
+        ) || (act == Some(K::Remove) && k.ch.is_none())
+            || k.sym == 0xff9f;
         if self.view == View::Run {
             if self.run_key(k) {
                 self.relayout();
                 return Redraw::Full;
             }
-        } else if self.search_focus
-            && !matches!(
-                k.sym,
-                0xff52 | 0xff54 | 0xff55 | 0xff56 | 0xff0d | 0xff8d | 0xffff | 0xff50 | 0xff57
-            )
-        {
-            if (k.ctrl && k.ch == Some('n')) || k.sym == 0xffbf {
+        } else if self.search_focus && !nav {
+            if act == Some(K::Notes) && k.ch != Some('c') {
                 self.request_notes();
                 return Redraw::Full;
             }
@@ -1592,38 +1628,43 @@ impl App for StoreApp {
                 return Redraw::Full;
             }
         }
-        let alt_digit =
-            k.ch.and_then(|c| c.to_digit(10))
-                .filter(|d| (1..=5).contains(d));
-        if let Some(d) = alt_digit {
+        if act == Some(K::View) {
+            let d = k.ch.and_then(|c| c.to_digit(10)).unwrap_or(1) as usize;
             if !self.search_focus && self.view != View::Run || k.alt {
-                self.set_view(View::ALL[d as usize - 1]);
+                self.set_view(View::ALL[d - 1]);
                 self.relayout();
                 return Redraw::Full;
             }
         }
-        match k.sym {
-            0xff52 => self.move_sel(-1),
-            0xff54 => self.move_sel(1),
-            0xff55 => self.move_sel(-(self.l.visible as i32 - 1).max(1)),
-            0xff56 => self.move_sel((self.l.visible as i32 - 1).max(1)),
-            0xff50 => {
+        // In Store, letters type into the search (but not the few keys
+        // that act there: ?, /, c).
+        let store_typing = self.view == View::Store
+            && !k.ctrl
+            && !k.alt
+            && k.ch
+                .is_some_and(|c| c != ' ' && !matches!(c, '?' | '/' | 'c'));
+        match act {
+            Some(K::Up) => self.move_sel(-1),
+            Some(K::Down) => self.move_sel(1),
+            Some(K::PageUp) => self.move_sel(-(self.l.visible as i32 - 1).max(1)),
+            Some(K::PageDown) => self.move_sel((self.l.visible as i32 - 1).max(1)),
+            Some(K::Home) => {
                 self.sel[self.view.index()] = 0;
                 self.move_sel(1);
                 self.move_sel(-1);
             }
-            0xff57 => {
+            Some(K::End) => {
                 self.sel[self.view.index()] = self.rows.len().saturating_sub(1);
                 self.move_sel(-1);
                 self.move_sel(1);
             }
-            0xff51 => {
+            Some(K::Fold) => {
                 self.toggle_group(Some(false));
             }
-            0xff53 => {
+            Some(K::Unfold) => {
                 self.toggle_group(Some(true));
             }
-            0xff0d | 0xff8d => match self.rows.get(self.sel()).cloned() {
+            Some(K::Act) => match self.rows.get(self.sel()).cloned() {
                 Some(Row::Hist(i)) => self.replay(i),
                 Some(Row::Report(i)) => self.report(i),
                 Some(Row::Head(..)) if self.view != View::Updates => {
@@ -1641,7 +1682,18 @@ impl App for StoreApp {
                     ),
                 },
             },
-            0xffff | 0xff9f => {
+            // Delete (and the keypad's) removes in Store and Installed;
+            // x only in Installed (in Store it is typed).
+            Some(K::Remove) if k.ch.is_none() || self.view == View::Installed => {
+                if let Some(it) = self.selected_item().cloned() {
+                    if it.installed.is_some() && self.view != View::Updates {
+                        self.ask(Action::Remove(it));
+                    } else if k.ch.is_none() {
+                        self.say("Not installed.", Tone::Info);
+                    }
+                }
+            }
+            None if k.sym == 0xff9f => {
                 if let Some(it) = self.selected_item().cloned() {
                     if it.installed.is_some() && self.view != View::Updates {
                         self.ask(Action::Remove(it));
@@ -1650,74 +1702,63 @@ impl App for StoreApp {
                     }
                 }
             }
-            0xffbf => self.request_notes(),
-            _ => match k.ch {
-                Some('/') => {
-                    self.search_focus = true;
-                    self.blink = true;
-                    self.blink_at = Some(Instant::now() + BLINK);
+            Some(K::Notes) => self.request_notes(),
+            Some(K::Find) => {
+                self.search_focus = true;
+                self.blink = true;
+                self.blink_at = Some(Instant::now() + BLINK);
+            }
+            Some(K::UpdateAll) if self.view == View::Updates => {
+                if self.snap.updates().iter().any(|i| i.actionable()) || self.ctx().nirux {
+                    self.ask(Action::UpdateAll(Power::None));
+                } else {
+                    self.say("Nothing to update.", Tone::Ok);
                 }
-                Some('u') | Some('U') if self.view == View::Updates => {
-                    if self.snap.updates().iter().any(|i| i.actionable()) || self.ctx().nirux {
-                        self.ask(Action::UpdateAll(Power::None));
-                    } else {
-                        self.say("Nothing to update.", Tone::Ok);
+            }
+            Some(K::Mark) if self.view == View::Updates => {
+                if let Some(it) = self.selected_item().cloned() {
+                    let id = it.id();
+                    if !self.marks.remove(&id) {
+                        self.marks.insert(id);
                     }
-                }
-                Some(' ') if self.view == View::Updates => {
-                    if let Some(it) = self.selected_item().cloned() {
-                        let id = it.id();
-                        if !self.marks.remove(&id) {
-                            self.marks.insert(id);
-                        }
-                        let n = self.marks.len();
-                        self.say(
-                            &if n == 0 {
-                                "No marks.".to_string()
-                            } else {
-                                format!("{} marked: Return updates them.", n)
-                            },
-                            Tone::Info,
-                        );
-                        self.move_sel(1);
-                    } else {
-                        self.toggle_group(None);
-                    }
-                }
-                Some(' ') => {
+                    let n = self.marks.len();
+                    self.say(
+                        &if n == 0 {
+                            "No marks.".to_string()
+                        } else {
+                            format!("{} marked: Return updates them.", n)
+                        },
+                        Tone::Info,
+                    );
+                    self.move_sel(1);
+                } else {
                     self.toggle_group(None);
                 }
-                Some('c') => self.request_notes(),
-                Some('x') if self.view == View::Installed => {
-                    if let Some(it) = self.selected_item().cloned() {
-                        self.ask(Action::Remove(it));
-                    }
+            }
+            Some(K::Mark) => {
+                self.toggle_group(None);
+            }
+            _ if store_typing => {
+                self.search_focus = true;
+                self.search_key(k);
+            }
+            Some(K::Close) => {
+                if !self.query.is_empty() {
+                    self.query.clear();
+                    self.query_changed();
+                } else {
+                    self.search_focus = false;
                 }
-                Some('?') => {
-                    let h = self.help();
-                    self.say(h, Tone::Info);
-                }
-                Some(c) if self.view == View::Store && !k.ctrl && !k.alt && c != ' ' => {
-                    self.search_focus = true;
-                    self.search_key(k);
-                }
-                _ => {
-                    if k.sym == 0xff1b && !self.query.is_empty() {
-                        self.query.clear();
-                        self.query_changed();
-                    } else if k.sym == 0xff1b {
-                        self.search_focus = false;
-                    }
-                    if k.ctrl && k.ch == Some('n') {
-                        self.request_notes();
-                    }
-                }
-            },
+            }
+            _ => {}
         }
         Redraw::Full
     }
 
     fn mouse(&mut self, m: Mouse) -> Redraw {
+        if matches!(m, Mouse::Press { .. }) && self.help.mouse(m) {
+            return Redraw::Full;
+        }
         match m {
             Mouse::Motion { x, y } => {
                 let h = self.row_at(x, y).filter(|&i| self.rows[i].selectable());

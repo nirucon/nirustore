@@ -186,10 +186,11 @@ nirustore --check --offline    # without asking GitHub
 | `u` | update all (with `r` or `s` in the plan: then restart or shut down) |
 | Delete, `x` | remove (Store, Installed) |
 | `c`, Ctrl+N, F2 | release notes or changelog of the selected item |
-| `/` | filter Updates or Installed; in Store just type |
+| `/`, Ctrl+F | filter Updates or Installed; in Store just type |
 | F5, Ctrl+R | check everything again, GitHub too |
 | Ctrl+C | stop the running job (twice while packages install) |
-| Ctrl+Q | quit |
+| `?`, F1 | every key, in a help overlay (Esc closes it) |
+| Ctrl+Q, Ctrl+W | quit |
 
 In the plan: Return runs it, `t` runs it in your terminal, Esc cancels. In
 Run: type an answer and Return sends it, PageUp and PageDown scroll the
