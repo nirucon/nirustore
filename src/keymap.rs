@@ -41,14 +41,14 @@ pub fn table() -> Keymap<K> {
         .bind(
             "F5, Ctrl+R",
             K::Refresh,
-            "Check everything again, GitHub too",
+            "Check everything again, GitHub too (in Fleet: ask the fleet again)",
         )
         .bind("Tab", K::NextView, "The next view")
         .bind("Shift+Tab", K::PrevView, "The view before")
         .bind(
-            "1, ~2, ~3, ~4, ~5, ~Alt+1, ~Alt+2, ~Alt+3, ~Alt+4, ~Alt+5",
+            "1, ~2, ~3, ~4, ~5, ~6, ~Alt+1, ~Alt+2, ~Alt+3, ~Alt+4, ~Alt+5, ~Alt+6",
             K::View,
-            "A view: 1 Updates, 2 Store, 3 Installed, 4 History, 5 Run",
+            "A view: 1 Updates, 2 Store, 3 Installed, 4 History, 5 Run, 6 Fleet",
         )
         .section("Lists")
         .bind("Up", K::Up, "Move up")

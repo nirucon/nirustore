@@ -7,6 +7,7 @@ pub mod check;
 pub mod console;
 pub mod distro;
 pub mod flatpak;
+pub mod fleet;
 pub mod fuzzy;
 pub mod history;
 pub mod model;

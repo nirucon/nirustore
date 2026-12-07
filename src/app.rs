@@ -1,6 +1,7 @@
 //! The window's state: four views over one snapshot of the computer
-//! (Updates, Store, Installed, History), the job that runs (Run), the
-//! search, the confirmation of a plan and the keys and mouse.
+//! (Updates, Store, Installed, History), the job that runs (Run), the NIRUX
+//! machines of the tailnet (Fleet, asked only when opened), the search, the
+//! confirmation of a plan and the keys and mouse.
 use crate::gui::canvas::Rect;
 use crate::gui::shell::{App, Frame, KeyEv, Mouse, Redraw};
 use crate::gui::text::{Size, Text};
@@ -43,15 +44,18 @@ pub enum View {
     Installed,
     History,
     Run,
+    Fleet,
 }
 
 impl View {
-    pub const ALL: [View; 5] = [
+    /// In key order: 1 to 6 (5, Run, only while there is a job).
+    pub const ALL: [View; 6] = [
         View::Updates,
         View::Store,
         View::Installed,
         View::History,
         View::Run,
+        View::Fleet,
     ];
     pub fn label(self) -> &'static str {
         match self {
@@ -60,6 +64,7 @@ impl View {
             View::Installed => "INSTALLED",
             View::History => "HISTORY",
             View::Run => "RUN",
+            View::Fleet => "FLEET",
         }
     }
     pub fn index(self) -> usize {
@@ -71,6 +76,7 @@ impl View {
             "store" | "search" | "2" => Some(View::Store),
             "installed" | "3" => Some(View::Installed),
             "history" | "4" => Some(View::History),
+            "fleet" | "6" => Some(View::Fleet),
             _ => None,
         }
     }
@@ -134,6 +140,8 @@ pub enum Row {
     Hist(usize),
     /// A nightly update report (History view).
     Report(usize),
+    /// A machine of the fleet (Fleet view).
+    Host(usize),
 }
 
 impl Row {
@@ -192,8 +200,8 @@ pub struct StoreApp {
     pub worker: Worker,
     rx: Receiver<Resp>,
     pub view: View,
-    pub sel: [usize; 5],
-    pub top: [usize; 5],
+    pub sel: [usize; 6],
+    pub top: [usize; 6],
     pub rows: Vec<Row>,
     /// The items the rows of the current view point at.
     pub items: Vec<Item>,
@@ -216,6 +224,10 @@ pub struct StoreApp {
     pub confirm: Option<Confirm>,
     pub job: Option<JobState>,
     pub history: Vec<history::Entry>,
+    /// The last answer of `nirux fleet --json`, and when it came.
+    pub fleet: Option<Result<nirustore::fleet::Fleet, String>>,
+    pub fleet_at: Option<u64>,
+    pub fleet_loading: bool,
     pub status: (String, Tone),
     pub l: Layout,
     pub c: Colors,
@@ -260,8 +272,8 @@ impl StoreApp {
             worker,
             rx,
             view,
-            sel: [0; 5],
-            top: [0; 5],
+            sel: [0; 6],
+            top: [0; 6],
             rows: Vec::new(),
             items: Vec::new(),
             query: String::new(),
@@ -283,6 +295,9 @@ impl StoreApp {
             confirm: None,
             job: None,
             history: history::load(200),
+            fleet: None,
+            fleet_at: None,
+            fleet_loading: false,
             status: (String::new(), Tone::Info),
             l: Layout::default(),
             c: Colors::default(),
@@ -324,7 +339,30 @@ impl StoreApp {
         };
         a.rebuild();
         a.refresh(false);
+        if view == View::Fleet {
+            a.ask_fleet();
+        }
         a
+    }
+
+    /// Ask `nirux fleet --json` on a worker thread (Fleet view only).
+    pub fn ask_fleet(&mut self) {
+        if self.fleet_loading {
+            return;
+        }
+        self.fleet_loading = true;
+        self.spin_at = Some(Instant::now() + SPIN);
+        trace("fleet|start");
+        self.worker.fleet();
+        self.rebuild();
+    }
+
+    /// The tabs shown, in order: Run only while there is a job.
+    pub fn tab_views(&self) -> Vec<View> {
+        View::ALL
+            .into_iter()
+            .filter(|v| *v != View::Run || self.job.is_some())
+            .collect()
     }
 
     pub fn ctx(&self) -> Ctx {
@@ -581,6 +619,7 @@ impl StoreApp {
                 }
             }
             View::Run => {}
+            View::Fleet => self.fleet_rows(&q),
         }
         // Keep the selection on the same item.
         let v = self.view.index();
@@ -611,6 +650,48 @@ impl StoreApp {
         } else {
             "NIRUSTORE".into()
         };
+    }
+
+    fn fleet_rows(&mut self, q: &str) {
+        let q = q.to_lowercase();
+        match &self.fleet {
+            None => self
+                .rows
+                .push(Row::Note("Asking the fleet (nirux fleet)…".into())),
+            Some(Err(e)) => self.rows.push(Row::Note(e.clone())),
+            Some(Ok(f)) => {
+                let shown: Vec<usize> = (0..f.hosts.len())
+                    .filter(|&i| q.is_empty() || f.hosts[i].name.to_lowercase().contains(&q))
+                    .collect();
+                let mut note = format!("{} ONLINE", f.online());
+                if f.behind() > 0 {
+                    note.push_str(&format!(" · {} BEHIND", f.behind()));
+                }
+                if let Some(l) = &f.latest {
+                    note.push_str(&format!(" · LATEST {l}"));
+                }
+                self.rows.push(Row::Head("NIRUX MACHINES".into(), note));
+                let none = shown.is_empty();
+                for i in shown {
+                    self.rows.push(Row::Host(i));
+                }
+                if none {
+                    self.rows.push(Row::Note(if q.is_empty() {
+                        "No NIRUX hosts found.".into()
+                    } else {
+                        format!("No host matches \"{q}\"")
+                    }));
+                }
+                if let Some(n) = &f.note {
+                    self.rows.push(Row::Note(format!("Note: {n}")));
+                }
+                if f.latest.is_none() {
+                    self.rows.push(Row::Note(
+                        "Latest release unknown (GitHub could not be reached).".into(),
+                    ));
+                }
+            }
+        }
     }
 
     /// Items grouped by source with a heading each.
@@ -680,6 +761,10 @@ impl StoreApp {
             Row::Rollback(_) => Some("rollback".into()),
             Row::Hist(k) => Some(format!("hist:{k}")),
             Row::Report(k) => Some(format!("report:{k}")),
+            Row::Host(k) => match &self.fleet {
+                Some(Ok(f)) => f.hosts.get(*k).map(|h| format!("host:{}", h.name)),
+                _ => None,
+            },
             Row::Note(_) => None,
         }
     }
@@ -765,6 +850,9 @@ impl StoreApp {
             self.blink_at = self.search_focus.then(|| Instant::now() + BLINK);
             self.blink = true;
             trace(&format!("view|{}", v.label().to_lowercase()));
+        }
+        if v == View::Fleet && self.fleet.is_none() && !self.fleet_loading {
+            self.ask_fleet();
         }
         self.relayout();
         self.rebuild();
@@ -1397,6 +1485,7 @@ impl StoreApp {
             View::Installed => "↑↓ move · Return updates · Delete removes · ←→ fold · c notes · / filters · Tab views",
             View::History => "↑↓ move · Return opens the log · Tab views",
             View::Run => "Type answers, Return sends · Ctrl+C stops · PgUp/PgDn scroll · Return or Esc goes back when done",
+            View::Fleet => "↑↓ move · F5 asks the fleet again · / filters · Tab views",
         }
     }
 
@@ -1432,10 +1521,10 @@ impl StoreApp {
         if !self.l.tabs.contains(x, y) {
             return None;
         }
-        let w = crate::draw::tab_width();
+        let tabs = self.tab_views();
+        let w = crate::draw::tab_width(tabs.len(), self.l.tabs.w);
         let i = ((x - self.l.tabs.x) / w) as usize;
-        let n = if self.job.is_some() { 5 } else { 4 };
-        (i < n).then_some(i)
+        tabs.get(i).map(|v| v.index())
     }
 
     /// The confirmation box (and its three buttons).
@@ -1592,18 +1681,23 @@ impl App for StoreApp {
                 return Redraw::Full;
             }
             Some(K::Refresh) => {
-                self.refresh(true);
+                if self.view == View::Fleet {
+                    self.ask_fleet();
+                } else {
+                    self.refresh(true);
+                }
                 return Redraw::Full;
             }
             Some(K::NextView | K::PrevView) => {
-                let n = if self.job.is_some() { 5 } else { 4 };
-                let i = self.view.index();
+                let tabs = self.tab_views();
+                let n = tabs.len();
+                let i = tabs.iter().position(|v| *v == self.view).unwrap_or(0);
                 let next = if act == Some(K::PrevView) {
                     (i + n - 1) % n
                 } else {
                     (i + 1) % n
                 };
-                self.set_view(View::ALL[next]);
+                self.set_view(tabs[next]);
                 self.relayout();
                 return Redraw::Full;
             }
@@ -1667,6 +1761,8 @@ impl App for StoreApp {
             Some(K::Act) => match self.rows.get(self.sel()).cloned() {
                 Some(Row::Hist(i)) => self.replay(i),
                 Some(Row::Report(i)) => self.report(i),
+                Some(Row::Host(_)) => self.say("F5 asks the fleet again.", Tone::Info),
+                Some(Row::Head(..)) if self.view == View::Fleet => {}
                 Some(Row::Head(..)) if self.view != View::Updates => {
                     self.toggle_group(None);
                 }
@@ -1899,6 +1995,24 @@ impl App for StoreApp {
                     trace(&format!("notes|done|{id}|{}", text.lines().count()));
                     self.notes.insert(id, text);
                 }
+                Resp::Fleet(res) => {
+                    self.fleet_loading = false;
+                    match &res {
+                        Ok(f) => trace(&format!("fleet|done|{}", f.hosts.len())),
+                        Err(e) => trace(&format!("fleet|failed|{e}")),
+                    }
+                    // A failed refresh keeps the last good answer on screen.
+                    match (res, &self.fleet) {
+                        (Err(e), Some(Ok(_))) => self.say(&e, Tone::Warn),
+                        (res, _) => {
+                            self.fleet = Some(res);
+                            self.fleet_at = Some(now_unix());
+                        }
+                    }
+                    if self.view == View::Fleet {
+                        self.rebuild();
+                    }
+                }
                 Resp::TerminalDone(code) => {
                     if let Some(js) = self.job.as_mut() {
                         js.ended = Some((code, None, js.started.elapsed()));
@@ -1928,7 +2042,8 @@ impl App for StoreApp {
         if self.search_focus && self.has_focus && self.view != View::Run {
             t.extend(self.blink_at);
         }
-        if self.busy() || self.store_loading || !self.notes_loading.is_empty() {
+        if self.busy() || self.store_loading || self.fleet_loading || !self.notes_loading.is_empty()
+        {
             t.extend(self.spin_at.or(Some(Instant::now() + SPIN)));
         }
         t.extend(self.store_due);
@@ -1960,7 +2075,11 @@ impl App for StoreApp {
             }
         }
         if self.spin_at.is_none_or(|t| t <= now) {
-            if self.busy() || self.store_loading || !self.notes_loading.is_empty() {
+            if self.busy()
+                || self.store_loading
+                || self.fleet_loading
+                || !self.notes_loading.is_empty()
+            {
                 self.spin = self.spin.wrapping_add(1);
                 self.spin_at = Some(now + SPIN);
                 r = Redraw::Full;

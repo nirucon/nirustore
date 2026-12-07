@@ -9,6 +9,7 @@ use crate::gui::shell::Frame;
 use crate::gui::text::{Size, Text};
 use crate::gui::theme::{blend, luminance, Palette};
 use nirustore::console::Phase;
+use nirustore::fleet;
 use nirustore::history;
 use nirustore::model::{self, Item, Source, Tag};
 use nirustore::plan::{self, Action};
@@ -63,8 +64,9 @@ pub fn colors(p: &Palette) -> Colors {
     }
 }
 
-pub fn tab_width() -> i32 {
-    150
+/// 150 pixels a tab, narrower when `n` tabs do not fit in `avail`.
+pub fn tab_width(n: usize, avail: i32) -> i32 {
+    (avail / n.max(1) as i32).clamp(90, 150)
 }
 
 struct P<'a> {
@@ -235,6 +237,7 @@ fn header(app: &StoreApp, p: &mut P) {
         View::Store => "SEARCH EXTRAS AND PACKAGES",
         View::Updates => "FILTER UPDATES",
         View::Installed => "FILTER INSTALLED",
+        View::Fleet => "FILTER HOSTS",
         _ => "",
     };
     let cursor_w = (app.body.px * 0.55) as i32;
@@ -279,9 +282,10 @@ fn tabs(app: &StoreApp, p: &mut P) {
     }
     let n_up = app.snap.updates().len();
     let n_inst = app.snap.installed().len();
-    let tw = tab_width();
-    let n = if app.job.is_some() { 5 } else { 4 };
-    for (i, v) in View::ALL.iter().take(n).enumerate() {
+    let views = app.tab_views();
+    let n = views.len();
+    let tw = tab_width(n, r.w);
+    for (i, v) in views.iter().enumerate() {
         let t = Rect::new(r.x + i as i32 * tw, r.y, tw - 6, r.h);
         let on = app.view == *v;
         let count = match v {
@@ -291,15 +295,16 @@ fn tabs(app: &StoreApp, p: &mut P) {
                 Some(j) if j.running() => format!(" {}", SPIN[app.spin % 4]),
                 _ => String::new(),
             },
+            View::Fleet if app.fleet_loading => format!(" {}", SPIN[app.spin % 4]),
             _ => String::new(),
         };
-        let label = format!("{} {}{}", i + 1, v.label(), count);
+        let label = format!("{} {}{}", v.index() + 1, v.label(), count);
         if on {
             p.cv.fill(t, c.accent);
         } else {
             p.cv.fill(t, c.panel);
             p.cv.frame(t, c.border, 1);
-            if app.hover_tab == Some(i) {
+            if app.hover_tab == Some(v.index()) {
                 p.cv.tint(t, c.accent, 30);
             }
         }
@@ -397,6 +402,11 @@ fn list(app: &mut StoreApp, p: &mut P) {
                 .count();
             format!("{n} FOUND")
         }
+        View::Fleet if app.fleet_loading => format!("ASKING THE FLEET {}", SPIN[app.spin % 4]),
+        View::Fleet => match app.fleet_at {
+            Some(t) => format!("ASKED {}", history::short(t).to_uppercase()),
+            None => String::new(),
+        },
         _ => String::new(),
     };
     p.panel(r, &c, &title, &summary);
@@ -506,6 +516,14 @@ fn list(app: &mut StoreApp, p: &mut P) {
                 };
                 item_row(app, p, rr, ty, &it, selected);
             }
+            Row::Host(k) => {
+                let Some(Ok(f)) = &app.fleet else { continue };
+                let Some(h) = f.hosts.get(k).cloned() else {
+                    continue;
+                };
+                let latest = f.latest.clone();
+                host_row(app, p, rr, ty, &h, latest.as_deref(), selected);
+            }
         }
     }
     let n = app.rows.len();
@@ -515,6 +533,92 @@ fn list(app: &mut StoreApp, p: &mut P) {
         let h = (rows.h as usize * l.visible / n).max(12) as i32;
         let y = rows.y + ((rows.h - h) as usize * top / (n - l.visible).max(1)) as i32;
         p.cv.fill(Rect::new(track.x, y, 2, h), c.accent);
+    }
+}
+
+/// One machine: state, name, version (behind marked), health, what plays,
+/// and LOCKED at the right.
+fn host_row(
+    app: &StoreApp,
+    p: &mut P,
+    rr: Rect,
+    ty: i32,
+    h: &fleet::Host,
+    latest: Option<&str>,
+    selected: bool,
+) {
+    let c = app.c;
+    let (tag, col) = match h.state {
+        fleet::State::Online => ("ON", c.ok),
+        fleet::State::Offline => ("--", c.dim),
+        fleet::State::NoAccess => ("NA", c.warn),
+        fleet::State::NoNirux | fleet::State::Unknown => ("??", c.dim),
+    };
+    let tb = Rect::new(rr.x + 8, rr.y + (rr.h - 13) / 2, 22, 13);
+    p.cv.fill(tb, col);
+    pixfont::draw(p.cv, tb.x + 3, tb.y + 3, tag, 1, c.panel);
+    let online = h.state == fleet::State::Online;
+    let name = if h.local {
+        format!("{} (this)", h.name)
+    } else {
+        h.name.clone()
+    };
+    let x = rr.x + 40;
+    p.fit(
+        x,
+        ty,
+        &name,
+        150,
+        if online || selected { c.fg } else { c.muted },
+    );
+    // LOCKED (and RELOGIN) at the right; the columns stop before them.
+    let mut right = rr.right() - 8;
+    let by = rr.y + (rr.h - 13) / 2;
+    if online && h.locked == Some(true) {
+        right = p.badge(right, by, "LOCKED", c.muted, c.panel) - 6;
+    }
+    if online && !h.relogin.is_empty() {
+        right = p.badge(right, by, "RELOGIN", c.warn, c.panel) - 6;
+    }
+    let vx = x + 160;
+    let behind = online && h.behind == Some(true);
+    let vw = p.fit(
+        vx,
+        ty,
+        &h.version_line(latest),
+        (right - vx - 8).min(170),
+        if behind {
+            c.accent
+        } else if online {
+            c.fg
+        } else {
+            c.muted
+        },
+    );
+    let hx = vx + vw.max(130) + 14;
+    let health = h.health_line();
+    let sy = rr.y + (rr.h - app.small.height) / 2;
+    let hw = if right - hx > 40 && !health.is_empty() {
+        p.fit_s(
+            hx,
+            sy,
+            &health,
+            (right - hx - 8).min(170),
+            match h.state {
+                fleet::State::Online if h.healthy() => c.ok,
+                fleet::State::Online | fleet::State::NoAccess => c.warn,
+                _ => c.muted,
+            },
+        )
+    } else {
+        0
+    };
+    if let Some(song) = &h.playing {
+        let px = hx + hw.max(if health.is_empty() { 0 } else { 60 }) + 14;
+        if right - px > 60 {
+            let w = pixfont::draw(p.cv, px, rr.y + (rr.h - 8) / 2, ">", 1, c.accent);
+            p.fit_s(px + w + 6, sy, song, right - px - w - 14, c.muted);
+        }
     }
 }
 
@@ -736,6 +840,75 @@ fn hero(app: &StoreApp, p: &mut P) {
     );
 }
 
+/// The details of one machine, a line each.
+fn host_detail(h: &fleet::Host, latest: Option<&str>) -> String {
+    let mut l = vec![h.name.to_uppercase(), String::new()];
+    let mut state = h.state.label().to_string();
+    if h.local {
+        state.push_str(" (this computer)");
+    }
+    l.push(format!("State: {state}"));
+    if h.state == fleet::State::Online {
+        let v = h.version.clone().unwrap_or_else(|| "?".into());
+        l.push(match (h.behind, latest) {
+            (Some(true), Some(n)) => format!("NIRUX {v}, behind: {n} is out"),
+            (Some(false), _) => format!("NIRUX {v}, current"),
+            _ => format!("NIRUX {v}"),
+        });
+        l.push(match (h.session, h.locked) {
+            (Some(true), Some(true)) => "Session running, locked".into(),
+            (Some(true), _) => "Session running".into(),
+            _ => "No session".into(),
+        });
+        if !h.relogin.is_empty() {
+            l.push(format!(
+                "Running an older generation: {} (log in again or niructl restart-wm)",
+                h.relogin.join(", ")
+            ));
+        }
+        if let Some(d) = &h.distro {
+            l.push(format!("System: {d}"));
+        }
+        if let Some(u) = h.uptime {
+            l.push(format!("Up {}", fleet::age(u)));
+        }
+        if let Some(u) = h.updated_ago {
+            l.push(format!("Updated {} ago", fleet::age(u)));
+        }
+        if let Some(e) = h.extras {
+            l.push(format!("Extras selected: {e}"));
+        }
+        if let Some(hh) = &h.health {
+            l.push(String::new());
+            l.push(format!("Health: {}", hh.summary));
+            if let Some(d) = hh.disk_percent {
+                l.push(format!("Disk {d}% used"));
+            }
+            if let Some(n) = hh.failed_units.filter(|n| *n > 0) {
+                l.push(format!("Failed units: {n}"));
+            }
+            if let Some(n) = hh.stale_sessions.filter(|n| *n > 0) {
+                l.push(format!("Stale sessions: {n}"));
+            }
+        }
+        if let Some(s) = &h.playing {
+            l.push(String::new());
+            l.push(format!("Playing: {s}"));
+        }
+    } else {
+        if let Some(v) = &h.last_version {
+            l.push(format!("Last seen with NIRUX {v}"));
+        }
+        if let Some(s) = h.last_seen_ago {
+            l.push(format!("Seen {} ago", fleet::age(s)));
+        }
+        if h.state == fleet::State::NoAccess {
+            l.push("No SSH key login from this computer: run nirux fleet setup.".into());
+        }
+    }
+    l.join("\n")
+}
+
 fn wrap_lines(p: &mut P, s: &str, w: i32, small: bool) -> Vec<String> {
     let size = if small { p.small } else { p.body };
     p.text.wrap(s, size, w)
@@ -761,6 +934,9 @@ fn detail(app: &mut StoreApp, p: &mut P) {
     let Some(it) = it else {
         // A group, the rollback, a history entry.
         let text = match row {
+            Some(Row::Head(label, _)) if app.view == View::Fleet => format!(
+                "{label}\n\nThe NIRUX computers of this Tailscale network, as nirux fleet sees them (it asks every host over SSH). F5 asks again. To update them: nirux fleet update."
+            ),
             Some(Row::Head(label, _)) => {
                 if app.view == View::Updates {
                     format!("{label}\n\nReturn updates every item of this group that can be installed now. Space and Left/Right fold it.")
@@ -785,6 +961,14 @@ fn detail(app: &mut StoreApp, p: &mut P) {
                 })
                 .unwrap_or_default(),
             Some(Row::Report(_)) => "A report of NIRUX's nightly update (/var/lib/nirux/autoupdate). Return opens it.".into(),
+            Some(Row::Host(k)) => match &app.fleet {
+                Some(Ok(f)) => f
+                    .hosts
+                    .get(k)
+                    .map(|h| host_detail(h, f.latest.as_deref()))
+                    .unwrap_or_default(),
+                _ => String::new(),
+            },
             _ => "Select something to see what it is and what would run.".into(),
         };
         for line in wrap_lines(p, &text, w, true) {

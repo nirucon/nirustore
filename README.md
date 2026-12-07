@@ -12,6 +12,7 @@ scanlines, keyboard first, and fast.
 ![NIRUSTORE](docs/screenshots/updates.png)
 
 More screenshots: [the store](docs/screenshots/store.png),
+[the fleet](docs/screenshots/fleet.png),
 [search across every source](docs/screenshots/search.png),
 [installed](docs/screenshots/installed.png),
 [the plan before anything runs](docs/screenshots/confirm.png),
@@ -102,6 +103,10 @@ from NIRUSID). It takes about 5.5 MB of memory, shows its first frame in
   "Done in 3 min 12 s. Updated: NIRUX 0.12.393 -> 0.12.394, 4 system
   packages, nirusys 0.1.0", with `r` to roll NIRUX back and the restart
   hint when one is needed.
+- **Fleet**: the NIRUX machines on your Tailscale network (from
+  `nirux fleet --json`): online, locked, suite version and whether it is
+  behind, health and what NPLAY plays on each. Asked only when the view
+  opens; F5 asks again.
 - **History**: every run with its commands, result, time and full log, and
   the reports of NIRUX's nightly update.
 - **The live NIRUX theme**, exactly as NIRUSETTINGS follows it, and it
@@ -161,14 +166,14 @@ and Ubuntu, `rust gcc` on Arch, `cargo gcc` on Void) with `sudo` after
 asking, builds with `cargo build --release --locked` and installs
 `~/.local/bin/nirustore`, its icon and
 `~/.local/share/applications/nirustore.desktop` (with actions for Updates,
-Store and Installed). NIRUSTORE itself never runs as root.
+Store, Installed and Fleet). NIRUSTORE itself never runs as root.
 
 ## Usage
 
 ```sh
 nirustore                      # the window, on Updates
 nirustore --updates            # the same, also when it is already open
-nirustore store                # open at a view: updates, store, installed, history
+nirustore store                # open at a view: updates, store, installed, history, fleet
 nirustore --check              # check and print what can be updated
 nirustore --check --json       # the same as JSON (exit 10: updates waiting)
 nirustore --check --offline    # without asking GitHub
@@ -178,7 +183,7 @@ nirustore --check --offline    # without asking GitHub
 
 | Key | What it does |
 |---|---|
-| Tab, Shift+Tab, `1` to `5` | the views: Updates, Store, Installed, History, Run |
+| Tab, Shift+Tab, `1` to `6` | the views: Updates, Store, Installed, History, Run, Fleet |
 | Up, Down, PageUp, PageDown, Home, End | move |
 | Return | update the item (or the marked ones, or a group); install in Store |
 | Space | mark an update; fold a group |
@@ -187,7 +192,7 @@ nirustore --check --offline    # without asking GitHub
 | Delete, `x` | remove (Store, Installed) |
 | `c`, Ctrl+N, F2 | release notes or changelog of the selected item |
 | `/`, Ctrl+F | filter Updates or Installed; in Store just type |
-| F5, Ctrl+R | check everything again, GitHub too |
+| F5, Ctrl+R | check everything again, GitHub too (in Fleet: ask the fleet again) |
 | Ctrl+C | stop the running job (twice while packages install) |
 | `?`, F1 | every key, in a help overlay (Esc closes it) |
 | Ctrl+Q, Ctrl+W | quit |
