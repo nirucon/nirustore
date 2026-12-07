@@ -11,14 +11,14 @@ const HELP: &str = "NIRUSTORE, updates and extras for the NIRUX desktop
 
 Usage:
   nirustore [VIEW]           the window (one window: a second start raises it)
-                             VIEW: updates, store, installed, history
+                             VIEW: updates, store, installed, history, fleet
   nirustore --updates        the window, on the Updates view (for the bar)
   nirustore --check [--json] [--offline]
                              check everything and print what can be updated
                              (exit 0: nothing, 10: updates waiting)
   nirustore --version
 
-In the window: Tab or 1-4 switch views, u updates everything, Return
+In the window: Tab or 1-4 and 6 switch views (6: the fleet), u updates everything, Return
 updates or installs the selected item, Space marks, Delete removes,
 / searches (in Store just type), c shows release notes, F5 checks again,
 Ctrl+Q quits. Nothing is installed without showing the commands first;

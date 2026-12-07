@@ -7,10 +7,10 @@ Exec=nirustore
 Icon=nirustore
 Terminal=false
 Categories=System;PackageManager;Settings;
-Keywords=update;updates;upgrade;store;app store;software;packages;install;extras;flatpak;apt;pacman;xbps;
+Keywords=update;updates;upgrade;store;app store;software;packages;install;extras;flatpak;apt;pacman;xbps;fleet;machines;
 StartupNotify=false
 StartupWMClass=nirustore
-Actions=updates;store;installed;
+Actions=updates;store;installed;fleet;
 
 [Desktop Action updates]
 Name=Updates
@@ -23,3 +23,7 @@ Exec=nirustore store
 [Desktop Action installed]
 Name=Installed
 Exec=nirustore installed
+
+[Desktop Action fleet]
+Name=Fleet
+Exec=nirustore fleet

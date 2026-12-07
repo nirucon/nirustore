@@ -9,7 +9,8 @@
 #
 # Checked: --version, --check, the first frame, memory and idle CPU, the
 # cached start, the views, type-to-search across sources, release notes on
-# demand, "update all" through nirux with the password typed in the window
+# demand, the fleet view (nirux fleet --json, only when opened),
+# "update all" through nirux with the password typed in the window
 # (and never written anywhere), the result and history, a refused close and
 # a guarded Ctrl+C while packages install, a second start raising the
 # first, and the live theme in three themes.
@@ -117,6 +118,7 @@ stand nirux 'case "$1 ${2:-}" in
   grep -v -e "^Inst" "$S/simulate" > "$S/s2"; mv "$S/s2" "$S/simulate"
   echo; echo "Updates completed. Power action skipped (--no-power)." ;;
 "rollback "*) echo "switched" ;;
+"fleet --json") sleep 0.5; cat "$F/nirux/fleet.json" ;;
 esac'
 export PATH="$SB/bin:$PATH"
 [ "$(command -v sudo)" = "$SB/bin/sudo" ] || fail "the sudo stand-in is not first on PATH"
@@ -209,6 +211,20 @@ k 3
 wait_for 'trace|view|installed'
 k Down Down Down
 shot installed
+
+# Fleet: asked only when the view opens, on a worker thread.
+[ "$(calls 'nirux fleet')" = 0 ] || fail "the fleet was asked before its view opened"
+k 6
+wait_for 'trace|view|fleet'
+wait_for 'trace|fleet|done|5' 50
+[ "$(calls 'nirux fleet --json')" = 1 ] || fail "nirux fleet --json not asked once"
+k Down
+shot fleet
+k F5
+wait_for 'trace|fleet|start' 20
+n=0; while [ "$(count 'trace|fleet|done|5')" -lt 2 ]; do n=$((n + 1)); [ $n -lt 50 ] || fail "F5 did not ask the fleet again"; sleep 0.1; done
+[ "$(calls 'nirux fleet --json')" = 2 ] || fail "F5 in Fleet did not ask once more"
+echo "fleet ok"
 
 # Update all: the plan, then the password typed in the window.
 k 1

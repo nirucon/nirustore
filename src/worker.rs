@@ -13,6 +13,8 @@ pub enum Resp {
     Net(Result<String, String>),
     Search(u64, Vec<Item>),
     Notes(String, String),
+    /// `nirux fleet --json` answered (Fleet view).
+    Fleet(Result<nirustore::fleet::Fleet, String>),
     /// A terminal running a plan was closed.
     TerminalDone(Option<i32>),
 }
@@ -66,6 +68,10 @@ impl Worker {
         self.go("notes", move |s| {
             Resp::Notes(it.id(), nirustore::notes::fetch(s, distro, &it))
         });
+    }
+
+    pub fn fleet(&self) {
+        self.go("fleet", |s| Resp::Fleet(nirustore::fleet::fetch(s)));
     }
 
     pub fn terminal(&self, argv: Vec<String>) {

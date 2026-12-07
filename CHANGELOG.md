@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased (p6-fleet)
+
+NIRUSTORE 0.2.0
+
+- New **Fleet** view (`6`, or `nirustore fleet`, and a desktop action): the
+  NIRUX machines of the tailnet as `nirux fleet --json` reports them, a row
+  each: online or offline, the suite version (behind marked with the
+  latest release), health, what NPLAY plays, and LOCKED and RELOGIN tags.
+  The details show the session, uptime, last update, disk, failed units and,
+  for an offline host, the version it was last seen with. The fleet is asked
+  on a worker thread only when the view opens (and again with F5), so a
+  normal start costs nothing more; `/` filters the hosts. Without NIRUX, or
+  with a NIRUX too old for `nirux fleet --json`, the view says so. The newer
+  fields (`playing`, `session_seconds`, `session_ok_seconds_ago`, `lan`) are
+  optional, so older NIRUX versions still show the rest.
+- The tabs narrow when six do not fit the window; the existing keys and
+  views are unchanged (`5` is still Run while a job is shown).
+
 # NIRUSTORE 0.1.4
 
 - Built on NIRUKIT 0.5.0 (was 0.1.0), the shared toolkit of the NIRUX GUI apps.
