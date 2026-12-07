@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (2026-12-07)
+# NIRUSTORE 0.2.0 (2026-12-07)
 
 The suite's key standard and look from NIRUKIT 0.6.0 (`nirukit::keys`,
 `nirukit::look`); needs NIRUKIT 0.6.0.
