@@ -12,9 +12,10 @@ The suite's key standard and look from NIRUKIT 0.6.0 (`nirukit::keys`,
   `Esc`, `?`, `F1` or a click outside closes the overlay.
 - `Ctrl+F` focuses the filter, like `/`; `Ctrl+W` quits, like `Ctrl+Q`.
 - All earlier keys keep working (F5 and Ctrl+R, Tab, `1` to `5` and
-  Alt+`1` to `5`, `u`, Delete and `x`, `c`, Ctrl+N and F2, Esc). Shift or
-  Ctrl with the arrow keys and Ctrl with a digit no longer move or switch
-  views (they never were keys of their own).
+  Alt+`1` to `5`, `u`, Delete and `x`, `c`, Ctrl+N and F2, Esc). As
+  before, Ctrl and Alt do not change a key (Ctrl+Tab is Tab, Ctrl+2
+  switches to Store, Ctrl+Down moves) and Shift does not change an arrow
+  key.
 - HiDPI: text, rows, the header, tabs, the search field and the Update
   all button follow the suite's scale (`NIRU_UI_SCALE`, `ui_scale` in
   `~/.config/niruwm/appearance.toml`, else `Xft.dpi`); at scale 1 nothing

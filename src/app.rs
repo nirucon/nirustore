@@ -1575,7 +1575,7 @@ impl App for StoreApp {
             self.confirm_key(k);
             return Redraw::Full;
         }
-        let act = self.keymap.lookup(k);
+        let act = keymap::lookup(&self.keymap, k);
         // Keys that work everywhere. `?` types where text is typed (Run,
         // the search field); F1 always shows the keys.
         let typing = self.view == View::Run || self.search_focus;
