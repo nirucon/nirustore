@@ -164,7 +164,7 @@ printf "%s✓%s Desktop entry %s\n" "$G" "$N" "$APPS/nirustore.desktop"
 
 
 command -v fc-match >/dev/null 2>&1 || \
-  printf "%sNote:%s no fc-match (fontconfig): the DejaVu Sans Mono fallback is used.\n" "$Y" "$N"
+  printf "%sNote:%s no fc-match (fontconfig): the DejaVu Sans Mono fallback is used instead of Nirufont.\n" "$Y" "$N"
 command -v nirux >/dev/null 2>&1 || \
   printf "%sNote:%s no nirux: system packages and Flatpak only; the NIRUX suite and extras need NIRUX.\n" "$Y" "$N"
 printf "\nRun: nirustore   (or nirustore --updates, store, installed; nirustore --help)\n"
